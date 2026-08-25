@@ -10,21 +10,26 @@ import {
   type ReactNode,
 } from 'react';
 import { usePathname } from 'next/navigation';
-import { ChevronDown, Loader2, Sparkles, UserRound } from 'lucide-react';
+import { KeyRound, Loader2, Phone, Sparkles, User } from 'lucide-react';
 import {
-  clearDriverSession,
-  hasCompletedDriverSession,
-  markDriverSessionComplete,
+  clearStoredDriverName,
+  clearStoredDriverPhone,
+  readRememberPreference,
   readStoredDriverName,
+  readStoredDriverPhone,
+  writeRememberPreference,
   writeStoredDriverName,
+  writeStoredDriverPhone,
 } from '@/lib/driver-identity';
-import { cn } from '@/lib/utils';
 
 interface DriverIdentityValue {
   name: string;
+  phone: string | null;
   ready: boolean;
+  authenticated: boolean;
   setName: (name: string) => void;
   reopenWelcome: () => void;
+  logout: () => Promise<void>;
 }
 
 const DriverIdentityContext = createContext<DriverIdentityValue | null>(null);
@@ -37,12 +42,11 @@ export function useDriverIdentity(): DriverIdentityValue {
   return ctx;
 }
 
-/** Provider yoksa boş kimlik (admin vb.). */
 export function useOptionalDriverIdentity(): DriverIdentityValue | null {
   return useContext(DriverIdentityContext);
 }
 
-const SKIP_PREFIXES = ['/yonetim'];
+const SKIP_PREFIXES = ['/yonetim', '/panel'];
 
 function shouldSkipGate(pathname: string): boolean {
   return SKIP_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
@@ -53,41 +57,55 @@ export function DriverIdentityProvider({ children }: { children: ReactNode }) {
   const skip = shouldSkipGate(pathname);
 
   const [name, setNameState] = useState('');
+  const [phone, setPhone] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
-  const [sessionOk, setSessionOk] = useState(false);
-  const [driverNames, setDriverNames] = useState<string[]>([]);
-  const [namesLoading, setNamesLoading] = useState(true);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [checking, setChecking] = useState(true);
+
+  const syncFromMe = useCallback(async () => {
+    try {
+      const res = await fetch('/api/auth/me', { cache: 'no-store' });
+      if (!res.ok) {
+        setAuthenticated(false);
+        setPhone(null);
+        return false;
+      }
+      const json = (await res.json()) as {
+        authenticated?: boolean;
+        driverName?: string;
+        phone?: string;
+      };
+      if (!json.authenticated || !json.driverName) {
+        setAuthenticated(false);
+        setPhone(null);
+        return false;
+      }
+      setNameState(json.driverName);
+      writeStoredDriverName(json.driverName);
+      setPhone(json.phone ?? null);
+      setAuthenticated(true);
+      return true;
+    } catch {
+      setAuthenticated(false);
+      return false;
+    }
+  }, []);
 
   useEffect(() => {
     setNameState(readStoredDriverName());
-    setSessionOk(hasCompletedDriverSession());
     setHydrated(true);
   }, []);
 
   useEffect(() => {
-    if (skip) {
-      setNamesLoading(false);
-      return;
-    }
-
     let cancelled = false;
-    setNamesLoading(true);
-    fetch('/api/drivers')
-      .then(async (res) => {
-        const json = (await res.json()) as { names?: string[] };
-        if (!cancelled) setDriverNames(json.names ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) setDriverNames([]);
-      })
-      .finally(() => {
-        if (!cancelled) setNamesLoading(false);
-      });
-
+    setChecking(true);
+    void syncFromMe().finally(() => {
+      if (!cancelled) setChecking(false);
+    });
     return () => {
       cancelled = true;
     };
-  }, [skip]);
+  }, [syncFromMe]);
 
   const setName = useCallback((next: string) => {
     const trimmed = next.trim();
@@ -95,21 +113,28 @@ export function DriverIdentityProvider({ children }: { children: ReactNode }) {
     writeStoredDriverName(trimmed);
   }, []);
 
-  const reopenWelcome = useCallback(() => {
-    clearDriverSession();
-    setSessionOk(false);
+  const logout = useCallback(async () => {
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
+    clearStoredDriverName();
+    // Telefonu hatırla tercihine göre bırak; çıkışta da numarayı doldurmak kolay olsun
+    setNameState('');
+    setPhone(null);
+    setAuthenticated(false);
   }, []);
 
-  const completeWelcome = useCallback(
-    (selected: string) => {
-      setName(selected);
-      markDriverSessionComplete();
-      setSessionOk(true);
-      // Admin paneli için giriş kaydı — sessizce; başarısız olsa da site açılır.
+  const reopenWelcome = useCallback(() => {
+    void logout();
+  }, [logout]);
+
+  const onAuthed = useCallback(
+    async (driverName: string, nextPhone?: string) => {
+      setName(driverName);
+      if (nextPhone) setPhone(nextPhone);
+      setAuthenticated(true);
       void fetch('/api/visits', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ driverName: selected }),
+        body: JSON.stringify({ driverName }),
       }).catch(() => undefined);
     },
     [setName]
@@ -118,24 +143,36 @@ export function DriverIdentityProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       name,
-      ready: hydrated && (skip || (sessionOk && Boolean(name))),
+      phone,
+      ready: hydrated && !checking && (skip || (authenticated && Boolean(name))),
+      authenticated,
       setName,
       reopenWelcome,
+      logout,
     }),
-    [name, hydrated, skip, sessionOk, setName, reopenWelcome]
+    [
+      name,
+      phone,
+      hydrated,
+      checking,
+      skip,
+      authenticated,
+      setName,
+      reopenWelcome,
+      logout,
+    ]
   );
 
-  const showGate = hydrated && !skip && !(sessionOk && name);
+  const showGate = hydrated && !checking && !skip && !(authenticated && name);
 
   return (
     <DriverIdentityContext.Provider value={value}>
-      {showGate ? (
-        <WelcomeGate
-          storedName={name}
-          driverNames={driverNames}
-          loading={namesLoading}
-          onContinue={completeWelcome}
-        />
+      {checking && !skip ? (
+        <div className="flex min-h-screen items-center justify-center bg-mesh">
+          <Loader2 className="h-8 w-8 animate-spin text-brand-dark" />
+        </div>
+      ) : showGate ? (
+        <AuthGate onAuthed={onAuthed} />
       ) : (
         children
       )}
@@ -143,153 +180,281 @@ export function DriverIdentityProvider({ children }: { children: ReactNode }) {
   );
 }
 
-function WelcomeGate({
-  storedName,
-  driverNames,
-  loading,
-  onContinue,
+function AuthGate({
+  onAuthed,
 }: {
-  storedName: string;
-  driverNames: string[];
-  loading: boolean;
-  onContinue: (name: string) => void;
+  onAuthed: (driverName: string, phone?: string) => void | Promise<void>;
 }) {
-  const returning = Boolean(storedName);
-  const [selected, setSelected] = useState(storedName);
-  const [query, setQuery] = useState('');
-  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [phone, setPhone] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [requesting, setRequesting] = useState(false);
+  const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
 
   useEffect(() => {
-    setSelected(storedName);
-  }, [storedName]);
+    setPhone(readStoredDriverPhone());
+    setRememberMe(readRememberPreference());
+  }, []);
 
-  const options = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return driverNames;
-    return driverNames.filter((n) => n.toLowerCase().includes(q));
-  }, [driverNames, query]);
+  const switchMode = (next: 'login' | 'register') => {
+    setMode(next);
+    setError('');
+    setInfo('');
+  };
 
-  const canContinue = Boolean(selected.trim());
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setInfo('');
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, password, rememberMe }),
+      });
+      const json = (await res.json()) as {
+        error?: string;
+        driverName?: string;
+        phone?: string;
+      };
+      if (!res.ok) throw new Error(json.error ?? 'Giriş başarısız');
+      writeRememberPreference(rememberMe);
+      if (rememberMe) {
+        writeStoredDriverPhone(phone);
+      } else {
+        clearStoredDriverPhone();
+      }
+      await onAuthed(json.driverName!, json.phone);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Giriş başarısız');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setInfo('');
+    const name = fullName.trim().replace(/\s+/g, ' ');
+    if (!phone.trim()) {
+      setError('Telefon numaranızı yazın.');
+      return;
+    }
+    if (name.split(' ').filter(Boolean).length < 2) {
+      setError('Çizelgedeki tam adınızı yazın (ad + soyad).');
+      return;
+    }
+    setRequesting(true);
+    try {
+      const res = await fetch('/api/auth/request-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, driverName: name }),
+      });
+      const json = (await res.json()) as { error?: string; message?: string };
+      if (!res.ok) throw new Error(json.error ?? 'Kayıt talebi gönderilemedi');
+      setInfo(
+        json.message ??
+          'Kayıt talebiniz alındı. Yönetici hesabınızı açıp parolanızı size iletecek.'
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Kayıt talebi gönderilemedi');
+    } finally {
+      setRequesting(false);
+    }
+  };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-mesh px-4 py-10">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10">
       <div
-        className="pointer-events-none absolute inset-0 opacity-70"
+        className="pointer-events-none absolute inset-0"
         aria-hidden
         style={{
           background:
-            'radial-gradient(ellipse 70% 50% at 50% -10%, rgba(245,197,24,0.28), transparent 60%), radial-gradient(ellipse 40% 30% at 100% 80%, rgba(5,150,105,0.1), transparent)',
+            'radial-gradient(ellipse 90% 55% at 50% -5%, rgba(245,197,24,0.35), transparent 55%), radial-gradient(ellipse 45% 35% at 0% 100%, rgba(5,150,105,0.12), transparent 50%), radial-gradient(ellipse 40% 30% at 100% 80%, rgba(14,165,233,0.1), transparent 45%), linear-gradient(180deg, #fffdf5 0%, #f4f6f8 100%)',
+        }}
+      />
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.35]"
+        aria-hidden
+        style={{
+          backgroundImage:
+            'radial-gradient(rgba(15,23,42,0.06) 1px, transparent 1px)',
+          backgroundSize: '22px 22px',
         }}
       />
 
       <div className="relative w-full max-w-md animate-slide-up">
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-3xl bg-brand shadow-glow">
-            <Sparkles className="h-8 w-8 text-brand-dark" />
+        <div className="mb-7 text-center">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand shadow-glow">
+            <Sparkles className="h-7 w-7 text-brand-dark" />
           </div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-muted-foreground">
+          <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-muted-foreground">
             BisiCab Vardiya
           </p>
-          <h1 className="mt-3 text-3xl font-black tracking-tight text-foreground sm:text-4xl">
-            {returning ? (
-              <>
-                Tekrar hoş geldin
-                <span className="mt-1 block text-xl font-bold text-brand-deep sm:text-2xl">
-                  {storedName}
-                </span>
-              </>
-            ) : (
-              'Hoş geldin'
-            )}
+          <h1 className="mt-2 text-3xl font-black tracking-tight text-foreground">
+            {mode === 'login' ? 'Hoş geldin' : 'Hesap oluştur'}
           </h1>
-          <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">
-            Devam etmek için açılır listeden adını seç. İlan, teklif ve kendi vardiyaların bu isimle
-            açılır.
+          <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
+            {mode === 'login'
+              ? 'Telefon ve parolanla giriş yap.'
+              : 'Tam adın ve telefonunla kayıt talebi gönder; yönetici hesabını açar.'}
           </p>
         </div>
 
-        <div className="rounded-3xl border border-border/70 bg-white/90 p-5 shadow-elevated backdrop-blur sm:p-7">
-          <label className="mb-2 flex items-center gap-2 text-sm font-bold text-foreground">
-            <UserRound className="h-4 w-4 text-brand-dark" />
-            Ben kimim?
-          </label>
-
-          <div className="relative">
+        <div className="overflow-hidden rounded-[1.75rem] border border-border/70 bg-white/95 shadow-elevated backdrop-blur">
+          <div className="grid grid-cols-2 border-b border-border/60 bg-canvas/70 p-1.5">
             <button
               type="button"
-              disabled={loading}
-              onClick={() => setOpen((prev) => !prev)}
-              className={cn(
-                'input-field flex items-center justify-between gap-3 text-left',
-                !selected && 'text-muted-foreground'
-              )}
+              onClick={() => switchMode('login')}
+              className={`rounded-xl px-3 py-2.5 text-sm font-bold transition ${
+                mode === 'login'
+                  ? 'bg-white text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
             >
-              <span className="truncate font-semibold">
-                {loading ? 'Sürücü listesi yükleniyor…' : selected || 'Adını seç'}
-              </span>
-              {loading ? (
-                <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-              ) : (
-                <ChevronDown className="h-4 w-4 shrink-0 opacity-60" />
-              )}
+              Giriş
             </button>
-
-            {open && !loading && (
-              <div className="absolute left-0 right-0 top-full z-40 mt-2 overflow-hidden rounded-2xl border border-border bg-white shadow-elevated">
-                <div className="border-b border-border/60 p-2">
-                  <input
-                    autoFocus
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Ara…"
-                    className="input-field py-2.5 text-sm"
-                  />
-                </div>
-                <ul className="max-h-64 overflow-y-auto py-1">
-                  {options.length === 0 ? (
-                    <li className="px-4 py-6 text-center text-sm text-muted-foreground">
-                      Eşleşen isim yok
-                    </li>
-                  ) : (
-                    options.map((option) => (
-                      <li key={option}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelected(option);
-                            setQuery('');
-                            setOpen(false);
-                          }}
-                          className={cn(
-                            'flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition hover:bg-brand/10',
-                            selected === option && 'bg-brand/15 font-bold'
-                          )}
-                        >
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand/20 text-sm font-black text-brand-dark">
-                            {option.charAt(0)}
-                          </span>
-                          {option}
-                        </button>
-                      </li>
-                    ))
-                  )}
-                </ul>
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={() => switchMode('register')}
+              className={`rounded-xl px-3 py-2.5 text-sm font-bold transition ${
+                mode === 'register'
+                  ? 'bg-white text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Kaydol
+            </button>
           </div>
 
-          <button
-            type="button"
-            disabled={!canContinue || loading}
-            onClick={() => onContinue(selected)}
-            className="btn-primary mt-5 w-full py-3.5 text-base"
-          >
-            Devam et
-          </button>
+          <div className="p-5 sm:p-7">
+            {error && (
+              <div className="mb-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-danger">{error}</div>
+            )}
+            {info && (
+              <div className="mb-4 rounded-xl bg-shift8-light px-3 py-2 text-sm text-shift8-dark">
+                {info}
+              </div>
+            )}
 
-          <p className="mt-4 text-center text-[11px] text-muted-foreground">
-            Her oturumda bir kez sorulur. İstediğin zaman üst menüden değiştirebilirsin.
-          </p>
+            {mode === 'login' ? (
+              <form onSubmit={handleLogin} className="space-y-4">
+                <label className="block text-sm font-bold">
+                  <span className="mb-2 flex items-center gap-2">
+                    <Phone className="h-4 w-4 text-brand-dark" />
+                    Telefon
+                  </span>
+                  <input
+                    className="input-field"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder="05xx xxx xx xx"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    required
+                  />
+                </label>
+                <label className="block text-sm font-bold">
+                  <span className="mb-2 flex items-center gap-2">
+                    <KeyRound className="h-4 w-4 text-brand-dark" />
+                    Parola
+                  </span>
+                  <input
+                    className="input-field"
+                    type="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                </label>
+                <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border/70 bg-canvas/50 px-3 py-3">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-brand-dark"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                  />
+                  <span className="text-sm font-bold text-foreground">Beni hatırla</span>
+                </label>
+                <button type="submit" disabled={loading} className="btn-primary w-full gap-2 py-3.5">
+                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  Giriş yap
+                </button>
+                <p className="text-center text-sm text-muted-foreground">
+                  Hesabın yok mu?{' '}
+                  <button
+                    type="button"
+                    onClick={() => switchMode('register')}
+                    className="font-bold text-shift4-dark hover:underline"
+                  >
+                    Kaydol
+                  </button>
+                </p>
+              </form>
+            ) : (
+              <form onSubmit={handleRegister} className="space-y-4">
+                <div className="rounded-2xl border border-brand/25 bg-brand/10 px-4 py-3 text-sm leading-relaxed text-foreground/90">
+                  Çizelgede yazıldığı gibi <strong>tam adını</strong> gir (ad + soyad). Yönetici
+                  hesabını onaylayıp parolanı sana iletecek.
+                </div>
+                <label className="block text-sm font-bold">
+                  <span className="mb-2 flex items-center gap-2">
+                    <User className="h-4 w-4 text-brand-dark" />
+                    Tam adın (çizelgedeki)
+                  </span>
+                  <input
+                    className="input-field"
+                    autoComplete="name"
+                    placeholder="Adın Soyadın"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    required
+                  />
+                </label>
+                <label className="block text-sm font-bold">
+                  <span className="mb-2 flex items-center gap-2">
+                    <Phone className="h-4 w-4 text-brand-dark" />
+                    Telefon
+                  </span>
+                  <input
+                    className="input-field"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder="05xx xxx xx xx"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    required
+                  />
+                </label>
+                <button
+                  type="submit"
+                  disabled={requesting}
+                  className="btn-primary w-full gap-2 py-3.5"
+                >
+                  {requesting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  Kayıt talebi gönder
+                </button>
+                <p className="text-center text-xs leading-relaxed text-muted-foreground">
+                  Parolan hazır olunca <button
+                    type="button"
+                    onClick={() => switchMode('login')}
+                    className="font-bold text-shift4-dark hover:underline"
+                  >
+                    Giriş
+                  </button>{' '}
+                  sekmesinden telefon + parola ile girebilirsin.
+                </p>
+              </form>
+            )}
+          </div>
         </div>
       </div>
     </div>

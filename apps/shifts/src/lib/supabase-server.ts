@@ -3,8 +3,8 @@ import { cookies } from 'next/headers';
 import type { ScheduleData, ShiftScheduleEntry, ShiftScheduleMonth } from './types';
 import { listLocalMonths, loadLocalSchedule } from './local-schedule-store';
 import { dedupeScheduleEntries } from './dedupe';
-import { normalizeShiftTimes } from './shift-styles';
-import { applySwapsToEntries, swapsForMonth } from './swap-utils';
+import { normalizeShiftTimes, repairKnownPdfDurations } from './shift-styles';
+import { applySwapsToEntries, isMarketSwap, marketListingIdOfSwap, swapsForMonth } from './swap-utils';
 
 function mapMonth(row: Record<string, unknown>): ShiftScheduleMonth {
   return {
@@ -90,19 +90,27 @@ async function fetchScheduleFromSupabase(year: number, month: number): Promise<S
   };
 }
 
+function finalizeSchedule(schedule: ScheduleData): ScheduleData {
+  return {
+    ...schedule,
+    entries: repairKnownPdfDurations(dedupeScheduleEntries(schedule.entries)),
+  };
+}
+
 export async function fetchSchedule(year: number, month: number): Promise<ScheduleData | null> {
   if (useRemoteStorageFirst() && isSupabaseConfigured()) {
     const remote = await fetchScheduleFromSupabase(year, month);
-    if (remote) return remote;
+    if (remote) return finalizeSchedule(remote);
   }
 
   const local = await loadLocalSchedule(year, month);
   if (local) {
-    return { ...local, entries: dedupeScheduleEntries(local.entries) };
+    return finalizeSchedule(local);
   }
 
   if (!useRemoteStorageFirst() && isSupabaseConfigured()) {
-    return fetchScheduleFromSupabase(year, month);
+    const remote = await fetchScheduleFromSupabase(year, month);
+    return remote ? finalizeSchedule(remote) : null;
   }
 
   return null;
@@ -115,8 +123,8 @@ export async function fetchScheduleWithSwaps(
   const schedule = await fetchSchedule(year, month);
   if (!schedule) return null;
 
-  const { fetchSwaps } = await import('./swap-server');
-  const swaps = await fetchSwaps(200);
+  const { fetchSwapsForSchedule } = await import('./swap-server');
+  const swaps = await fetchSwapsForSchedule(500);
   const monthSwaps = swapsForMonth(swaps, year, month);
   let entries =
     monthSwaps.length > 0
@@ -127,8 +135,16 @@ export async function fetchScheduleWithSwaps(
     const { fetchListings } = await import('./market-server');
     const { applyMarketSalesToEntries, marketSalesForMonth } = await import('./market-utils');
     const sales = marketSalesForMonth(await fetchListings(200), year, month);
-    if (sales.length > 0) {
-      entries = applyMarketSalesToEntries(entries, sales);
+    // Pazar satışları swap kaydı olarak da uygulanır; yalnızca eksik kayıtlar için fallback.
+    const covered = new Set(
+      monthSwaps
+        .filter((s) => isMarketSwap(s))
+        .map((s) => marketListingIdOfSwap(s))
+        .filter((id): id is string => Boolean(id))
+    );
+    const orphanSales = sales.filter((listing) => !covered.has(listing.id));
+    if (orphanSales.length > 0) {
+      entries = applyMarketSalesToEntries(entries, orphanSales);
     }
   } catch {
     /* pazar tabloları yoksa çizelge yine çalışsın */

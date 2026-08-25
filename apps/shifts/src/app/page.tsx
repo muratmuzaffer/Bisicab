@@ -1,6 +1,8 @@
 import { ScheduleClient } from '@/components/schedule-client';
 import { fetchAvailableMonths, fetchScheduleWithSwaps } from '@/lib/supabase-server';
 
+export const dynamic = 'force-dynamic';
+
 export default async function HomePage({
   searchParams,
 }: {

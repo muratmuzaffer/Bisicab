@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { fetchScheduleWithSwaps } from '@/lib/supabase-server';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const year = parseInt(searchParams.get('year') ?? '', 10);
@@ -11,5 +13,8 @@ export async function GET(request: Request) {
   }
 
   const data = await fetchScheduleWithSwaps(year, month);
-  return NextResponse.json({ data });
+  return NextResponse.json(
+    { data },
+    { headers: { 'Cache-Control': 'no-store' } }
+  );
 }

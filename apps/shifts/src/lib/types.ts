@@ -58,6 +58,8 @@ export interface ShiftSwap {
   partnerSlot: string | null;
   requesterShifts: SwapShiftItem[];
   partnerShifts: SwapShiftItem[];
+  /** Karşılıksız alımda aynı gün boşaltılan kendi vardiyalar (kimseye verilmez) */
+  vacatedShifts: SwapShiftItem[];
   note: string | null;
   createdAt: string;
   cancelRequestedAt: string | null;
@@ -119,7 +121,12 @@ export interface CreateShiftSwapInput {
   requesterSlot?: string;
   partnerSlot?: string;
   note?: string;
+  /** @deprecated transferMode: 'take' kullanın */
   oneWay?: boolean;
+  /** swap = karşılıklı; take = sadece al; give = sadece ver */
+  transferMode?: 'swap' | 'take' | 'give';
+  /** Karşılıksız alımda boşaltılacak kendi vardiyalar */
+  vacatedShifts?: SwapShiftItem[];
   source?: ShiftSwapSource;
   marketListingId?: string | null;
   soldPrice?: number | null;

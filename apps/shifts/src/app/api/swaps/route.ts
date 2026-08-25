@@ -3,9 +3,14 @@ import { createSwap, fetchSwaps } from '@/lib/swap-server';
 import { normalizeCreateSwapInput } from '@/lib/swap-utils';
 import type { CreateShiftSwapInput } from '@/lib/types';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
-  const swaps = await fetchSwaps(100);
-  return NextResponse.json({ swaps });
+  const swaps = await fetchSwaps(200);
+  return NextResponse.json(
+    { swaps },
+    { headers: { 'Cache-Control': 'no-store' } }
+  );
 }
 
 export async function POST(request: Request) {
@@ -19,18 +24,27 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Kendinizle değişim yapamazsınız' }, { status: 400 });
     }
 
-    const { requesterShifts, partnerShifts, oneWay } = normalizeCreateSwapInput(body);
+    const { requesterShifts, partnerShifts, oneWay, transferMode } = normalizeCreateSwapInput(body);
 
-    if (partnerShifts.length === 0) {
+    if (transferMode === 'take' && partnerShifts.length === 0) {
       return NextResponse.json({ error: 'En az bir alınacak vardiya seçin' }, { status: 400 });
     }
-    if (!oneWay && requesterShifts.length === 0) {
-      return NextResponse.json(
-        { error: 'Vermek istediğiniz vardiyayı seçin veya karşılıksız alın' },
-        { status: 400 }
-      );
+    if (transferMode === 'give' && requesterShifts.length === 0) {
+      return NextResponse.json({ error: 'En az bir verilecek vardiya seçin' }, { status: 400 });
     }
-    if (!body.oneWay && body.requesterShifts?.length) {
+    if (transferMode === 'swap') {
+      if (partnerShifts.length === 0) {
+        return NextResponse.json({ error: 'En az bir alınacak vardiya seçin' }, { status: 400 });
+      }
+      if (requesterShifts.length === 0) {
+        return NextResponse.json(
+          { error: 'Vermek istediğiniz vardiyayı seçin veya karşılıksız alın/verin' },
+          { status: 400 }
+        );
+      }
+    }
+
+    if (requesterShifts.length > 0) {
       const { fetchSchedule } = await import('@/lib/supabase-server');
       const { shiftDatesForDriver, validateGiveShifts } = await import('@/lib/swap-utils');
       const { namesMatch } = await import('@/lib/utils');
@@ -39,7 +53,7 @@ export async function POST(request: Request) {
       if (schedule) {
         const partnerDates = shiftDatesForDriver(schedule.entries, body.partnerName.trim());
         const giveEntries = schedule.entries.filter((e) =>
-          body.requesterShifts!.some(
+          requesterShifts.some(
             (g) => g.date === e.shiftDate && namesMatch(e.driverName, body.requesterName)
           )
         );
@@ -57,7 +71,9 @@ export async function POST(request: Request) {
       ...body,
       requesterShifts,
       partnerShifts,
+      vacatedShifts: body.vacatedShifts,
       oneWay,
+      transferMode,
     });
     return NextResponse.json({ swap });
   } catch (err) {

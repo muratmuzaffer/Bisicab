@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
@@ -24,21 +24,30 @@ import styles from '@/components/market.module.css';
 import type {
   ShiftMarketListing,
   ShiftMarketOffer,
+  BoardDurationChoice,
 } from '@/lib/market-types';
 import type { ShiftDuration, ShiftScheduleEntry } from '@/lib/types';
 import {
+  BOARD_DURATION_OPTIONS,
   formatDateCompactTr,
+  formatDatePartsTr,
   formatIbanDisplay,
   formatListingDeadline,
   formatPrice,
   highestOffer,
   IBAN_PLACEHOLDER,
   lastOffer,
+  MARKET_CLOSE_BEFORE_SHIFT_HOURS,
+  MARKET_MAX_PRICE_4H,
+  MARKET_MAX_PRICE_8H,
+  MARKET_OFFER_STEP,
+  marketMaxPrice,
+  nextOfferMin,
   normalizeIban,
   parsePriceInput,
-  postitTiltFor,
-  postitToneFor,
+  resolveExpiresAt,
   resolveListingIban,
+  sellerColorFor,
   shiftLabel,
   shiftsForDriver,
   sortOffersByAmount,
@@ -68,14 +77,6 @@ function writeStoredIban(driverName: string, iban: string): void {
 }
 
 type BoardFilter = 'open' | 'all' | 'mine' | 'sold';
-
-const TONE_CLASS: Record<string, string> = {
-  yellow: styles.toneYellow!,
-  pink: styles.tonePink!,
-  blue: styles.toneBlue!,
-  green: styles.toneGreen!,
-  orange: styles.toneOrange!,
-};
 
 interface MarketClientProps {
   initialListings: ShiftMarketListing[];
@@ -194,7 +195,7 @@ export function MarketClient({
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
             İhtiyacın olmayan vardiyayı taban fiyatla panoya as; arkadaşların teklif versin.
-            Vardiya saati gelene kadar ilan açık kalır — son teklif veren alır, vardiya ona geçer.
+            İlanlar en geç vardiyadan {MARKET_CLOSE_BEFORE_SHIFT_HOURS} saat önce kapanır.
           </p>
         </section>
 
@@ -202,7 +203,7 @@ export function MarketClient({
           <HowStep
             step="1"
             title="İlan ver"
-            text="Satmak istediğin vardiyayı ve taban fiyatı gir. Not ekleyebilirsin."
+            text="Satmak istediğin vardiyayı, taban fiyatı ve panoda kalma süresini seç."
           />
           <HowStep
             step="2"
@@ -211,8 +212,8 @@ export function MarketClient({
           />
           <HowStep
             step="3"
-            title="Otomatik satış"
-            text="Vardiya tarihi ve saati gelince son teklif veren “satıldı” olur; çizelgede vardiya ona geçer."
+            title="Süre dolunca"
+            text={`En geç vardiyadan ${MARKET_CLOSE_BEFORE_SHIFT_HOURS} saat önce kapanır. Son teklif veren alır; teklif yoksa ilan kapanır.`}
           />
         </section>
 
@@ -226,8 +227,8 @@ export function MarketClient({
                 <h3 className="text-lg font-bold">İlan ver</h3>
                 <p className="mt-0.5 text-sm text-muted-foreground">
                   {myName
-                    ? `${myName} olarak ilan açıyorsun · vardiya saati gelene kadar teklif alınır.`
-                    : 'Vardiya saati gelene kadar ilan açabilir ve teklif alabilirsiniz.'}
+                    ? `${myName} olarak ilan açıyorsun · panoda kalma süresini sen seçersin.`
+                    : 'Panoda kalma süresini seçerek ilan açabilirsiniz.'}
                 </p>
               </div>
             </div>
@@ -270,6 +271,25 @@ export function MarketClient({
         </section>
 
         <section className="space-y-3">
+          <div className={styles.ruleBanner} role="note">
+            <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+            <div>
+              <p className="font-bold">
+                İlanlar vardiya saatinden {MARKET_CLOSE_BEFORE_SHIFT_HOURS} saat önce kapanır
+              </p>
+              <p className="mt-0.5 text-sm leading-relaxed text-amber-900/80">
+                Seçtiğin panoda kalma süresi ne olursa olsun, teklifler en geç vardiya
+                başlangıcından {MARKET_CLOSE_BEFORE_SHIFT_HOURS} saat önce kesilir. Son teklif
+                veren alır; teklif yoksa ilan kapanır.
+              </p>
+              <p className="mt-1.5 text-sm font-semibold leading-relaxed text-amber-950">
+                Tavan fiyat: 4 saat {formatPrice(MARKET_MAX_PRICE_4H)} · 8 saat{' '}
+                {formatPrice(MARKET_MAX_PRICE_8H)}. Teklifler aynı olamaz; her artış en az{' '}
+                {MARKET_OFFER_STEP} ₺.
+              </p>
+            </div>
+          </div>
+
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-hide">
               {filters.map((item) => (
@@ -308,14 +328,14 @@ export function MarketClient({
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {listings.length === 0
-                    ? 'İlk post-it’i sen as — “İlan ver”e dokun.'
+                    ? 'İlk ilanı sen ver — “İlan ver”e dokun.'
                     : 'Filtreyi veya aramayı değiştirmeyi dene.'}
                 </p>
               </div>
             ) : (
-              <ul className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {boardListings.map((listing) => (
-                  <PostitCard
+                  <ListingCard
                     key={listing.id}
                     listing={listing}
                     onOpen={() => setActiveId(listing.id)}
@@ -368,6 +388,7 @@ function ListingForm({
   const [manualDuration, setManualDuration] = useState<ShiftDuration>(8);
   const [price, setPrice] = useState('');
   const [iban, setIban] = useState('');
+  const [boardHours, setBoardHours] = useState<BoardDurationChoice>(12);
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -381,6 +402,12 @@ function ListingForm({
   }, [myName]);
 
   const selectedShift = myShifts.find((shift) => shift.id === selectedShiftId) ?? null;
+  const formDuration: ShiftDuration = manual
+    ? manualDuration
+    : selectedShift?.durationHours === 4
+      ? 4
+      : 8;
+  const formMaxPrice = marketMaxPrice(formDuration);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -390,12 +417,19 @@ function ListingForm({
     const shiftDate = manual ? manualDate : (selectedShift?.shiftDate ?? '');
 
     const startTime = manual ? null : selectedShift?.startTime ?? null;
+    const expiresAt = resolveExpiresAt({
+      shiftDate,
+      startTime,
+      boardHours,
+    });
     const validationError = validateListingInput({
       sellerName: myName,
       shiftDate,
       startTime,
+      durationHours: formDuration,
       minPrice,
       iban,
+      expiresAt,
     });
     if (validationError) {
       onError(validationError);
@@ -417,6 +451,8 @@ function ListingForm({
           minPrice,
           iban,
           note: note || null,
+          boardHours,
+          expiresAt,
         }),
       });
 
@@ -532,14 +568,16 @@ function ListingForm({
             type="number"
             inputMode="decimal"
             min={1}
+            max={formMaxPrice}
             step="1"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
-            placeholder="Örn: 250"
+            placeholder={`Örn: ${Math.min(250, formMaxPrice)}`}
             className="input-field bg-white"
           />
           <p className="mt-1.5 text-xs text-muted-foreground">
-            Teklifler bu tutarın altında olamaz. Vardiya saati gelince son teklif satılır.
+            Tavan: {formatPrice(formMaxPrice)} ({formDuration === 4 ? '4' : '8'} saat). Teklifler bu
+            aralıkta kalır.
           </p>
         </div>
 
@@ -562,6 +600,48 @@ function ListingForm({
             Her satıcı kendi IBAN’ını girer — post-itte sadece o görünür ve kopyalanır.
           </p>
         </div>
+      </div>
+
+      <div>
+        <label htmlFor="market-board-hours" className="mb-2 flex items-center gap-2 text-sm font-bold">
+          <Clock className="h-4 w-4 text-muted-foreground" />
+          Panoda kalma süresi
+        </label>
+        <select
+          id="market-board-hours"
+          value={String(boardHours)}
+          onChange={(e) => {
+            const v = e.target.value;
+            setBoardHours(v === 'shift' ? 'shift' : Number(v));
+          }}
+          className="input-field bg-white"
+        >
+          {BOARD_DURATION_OPTIONS.map((opt) => (
+            <option key={String(opt.value)} value={String(opt.value)}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+        <p className="mt-1.5 text-xs text-muted-foreground">
+          Süre bitince teklifler kapanır. En geç vardiyadan {MARKET_CLOSE_BEFORE_SHIFT_HOURS} saat
+          önce kesilir.
+          {(() => {
+            const shiftDate = manual ? manualDate : selectedShift?.shiftDate ?? '';
+            const startTime = manual ? null : selectedShift?.startTime ?? null;
+            if (!shiftDate) return null;
+            const preview = formatListingDeadline({
+              shiftDate,
+              startTime,
+              expiresAt: resolveExpiresAt({ shiftDate, startTime, boardHours }),
+            });
+            return (
+              <>
+                {' '}
+                · Kapanış: <span className="font-semibold text-foreground">{preview}</span>
+              </>
+            );
+          })()}
+        </p>
       </div>
 
       <div>
@@ -600,7 +680,18 @@ function IbanCopyRow({
   const raw = normalizeIban(iban);
   const display = formatIbanDisplay(raw);
 
-  if (!raw) return null;
+  if (!raw) {
+    return (
+      <div
+        className={cn(
+          'rounded-lg border border-dashed border-amber-300/80 bg-amber-50/80 text-amber-950',
+          compact ? 'px-2 py-1.5 text-[10px] font-semibold' : 'px-3 py-2.5 text-xs font-semibold'
+        )}
+      >
+        IBAN girilmemiş — satıcı eklemeli
+      </div>
+    );
+  }
 
   const handleCopy = async (e: React.MouseEvent) => {
     if (stopPropagation) e.stopPropagation();
@@ -632,7 +723,7 @@ function IbanCopyRow({
         <span
           className={cn(
             'block font-mono font-bold leading-tight tracking-wide',
-            compact ? 'truncate text-[10px]' : 'break-[break-all] text-xs sm:text-sm'
+            compact ? 'truncate text-[10px]' : 'break-all text-xs sm:text-sm'
           )}
         >
           {display}
@@ -651,143 +742,168 @@ function IbanCopyRow({
   );
 }
 
-function PostitCard({
+function ListingCard({
   listing,
   onOpen,
 }: {
   listing: ShiftMarketListing;
   onOpen: () => void;
 }) {
-  const tone = TONE_CLASS[postitToneFor(listing.id)] ?? styles.toneYellow;
-  const tilt = postitTiltFor(listing.id);
   const latest = lastOffer(listing.offers);
   const sold = listing.status === 'sold';
   const cancelled = listing.status === 'cancelled';
+  const open = listing.status === 'open';
   const deadlineLabel = formatListingDeadline(listing);
-  const iban = resolveListingIban(listing);
+  const offerCount = listing.offers.length;
+  const tone = sellerColorFor(listing.sellerName);
+  const dateParts = formatDatePartsTr(listing.shiftDate);
 
   return (
     <li>
       <button
         type="button"
         onClick={onOpen}
-        style={{ '--tilt': `${tilt}deg` } as CSSProperties}
         className={cn(
-          styles.postit,
-          'w-full [transform:rotate(var(--tilt))]',
-          'hover:[transform:rotate(0deg)_translateY(-4px)]',
-          'focus-visible:[transform:rotate(0deg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand',
-          tone,
-          (sold || cancelled) && 'saturate-50'
+          styles.listingCard,
+          'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+          (sold || cancelled) && styles.listingCardMuted
         )}
+        style={{ borderColor: `${tone.bar}55` }}
       >
-        <span className={styles.pushpin} aria-hidden />
+        <span className={styles.sellerBar} style={{ backgroundColor: tone.bar }} aria-hidden />
 
-        <div className="relative z-10 mb-2 flex flex-wrap items-center gap-1.5">
-          <span
-            className={cn(
-              'inline-flex rounded-full px-2 py-0.5 text-[11px] font-black tracking-wide shadow-sm',
-              listing.durationHours === 4
-                ? 'bg-shift4 text-white'
-                : 'bg-shift8 text-white'
-            )}
-          >
-            {listing.durationHours === 4 ? '4s' : '8s'}
-          </span>
-          {(sold || cancelled) && (
+        <div
+          className="flex items-start justify-between gap-3 border-b px-4 py-3 pl-5"
+          style={{ backgroundColor: tone.soft, borderColor: `${tone.bar}33` }}
+        >
+          <div className="min-w-0">
+            <p className={styles.metaLabel} style={{ color: tone.text }}>
+              Satıcı
+            </p>
+            <p
+              className="mt-0.5 flex items-center gap-1.5 truncate text-base font-bold"
+              style={{ color: tone.text }}
+            >
+              <span
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-black text-white"
+                style={{ backgroundColor: tone.bar }}
+              >
+                {listing.sellerName.charAt(0)}
+              </span>
+              {listing.sellerName}
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-1.5">
             <span
               className={cn(
-                'inline-flex rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-white shadow',
-                sold ? 'bg-red-600' : 'bg-muted-foreground'
+                'inline-flex rounded-lg px-2.5 py-1 text-xs font-black text-white',
+                listing.durationHours === 4 ? 'bg-shift4' : 'bg-shift8'
               )}
             >
-              {sold ? 'Satıldı' : 'Kapandı'}
+              {listing.durationHours === 4 ? '4 saat' : '8 saat'}
             </span>
-          )}
-        </div>
-
-        <p className="truncate text-[13px] font-black leading-tight sm:text-sm">
-          {listing.sellerName}
-        </p>
-        <p className="mt-1.5 truncate text-[11px] font-semibold leading-tight opacity-80 sm:text-xs">
-          {formatDateCompactTr(listing.shiftDate)}
-        </p>
-        <p className="mt-0.5 truncate text-[11px] leading-tight opacity-70 sm:text-xs">
-          {shiftLabel(listing)}
-        </p>
-
-        <p className="mt-3 text-lg font-black leading-none sm:text-xl">
-          {formatPrice(
-            sold ? (listing.soldPrice ?? listing.minPrice) : listing.minPrice
-          )}
-        </p>
-        <p className="mt-1 text-[10px] font-bold uppercase tracking-wide opacity-60">
-          {sold ? 'satış fiyatı' : 'taban fiyat'}
-        </p>
-
-        <div
-          className={cn(styles.postitSafe, 'mt-2')}
-          onClick={(e) => e.stopPropagation()}
-          onKeyDown={(e) => e.stopPropagation()}
-        >
-          <IbanCopyRow iban={iban} compact stopPropagation />
-        </div>
-
-        <div
-          className={cn(
-            styles.postitSafe,
-            'mt-2 border-t border-black/10 pt-2 text-[11px] font-semibold leading-tight opacity-80'
-          )}
-        >
-          {sold && listing.soldToName ? (
-            <span>Alan: {listing.soldToName}</span>
-          ) : latest ? (
-            <span className="flex items-center gap-1">
-              <TrendingUp className="h-3 w-3" />
-              Son: {latest.bidderName}
+            <span
+              className={cn(
+                'rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide',
+                open && 'bg-white/80 text-shift8-dark',
+                sold && 'bg-red-100 text-red-700',
+                cancelled && 'bg-white/70 text-muted-foreground'
+              )}
+            >
+              {open ? 'Açık' : sold ? 'Satıldı' : 'Kapandı'}
             </span>
-          ) : (
-            <span>Henüz teklif yok</span>
-          )}
+          </div>
         </div>
 
-        {listing.status === 'open' && (
-          <p className={cn(styles.postitSafe, 'mt-1 text-[10px] font-bold opacity-55')}>
-            Kapanış {deadlineLabel}
-          </p>
-        )}
-
-        {listing.note && listing.status === 'open' && (
-          <p
-            className={cn(
-              styles.postitSafe,
-              'mt-2 line-clamp-2 text-[11px] italic leading-tight opacity-70'
-            )}
+        <div className="flex items-center gap-3 px-4 py-3 pl-5">
+          <div
+            className={styles.dateBadge}
+            style={{ backgroundColor: tone.soft, color: tone.text }}
           >
-            {listing.note}
-          </p>
-        )}
+            <span className={styles.dateDay}>{dateParts.day}</span>
+            <span className={styles.dateMonth}>{dateParts.month.slice(0, 3)}</span>
+            <span className={styles.dateWeekday}>{dateParts.weekday}</span>
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className={styles.metaLabel}>Vardiya</p>
+            <p className="mt-0.5 text-base font-bold text-foreground">
+              {formatDateCompactTr(listing.shiftDate)}
+            </p>
+            <p className="mt-1 flex items-center gap-1.5 truncate text-sm font-semibold text-muted-foreground">
+              <Clock className="h-3.5 w-3.5 shrink-0" />
+              {shiftLabel(listing)}
+            </p>
+          </div>
+        </div>
 
-        {sold && (
-          <span className={styles.soldStamp} aria-hidden>
-            <span>Satıldı</span>
+        <div className="mx-4 mb-1 ml-5 grid grid-cols-2 gap-2 rounded-xl bg-canvas/70 p-3">
+          <div>
+            <p className={styles.metaLabel}>{sold ? 'Satış fiyatı' : 'Taban fiyat'}</p>
+            <p className="mt-1 text-lg font-black tracking-tight text-foreground">
+              {formatPrice(sold ? (listing.soldPrice ?? listing.minPrice) : listing.minPrice)}
+            </p>
+          </div>
+          <div>
+            <p className={styles.metaLabel}>
+              {sold ? 'Alan' : latest ? 'Son teklif' : 'Teklifler'}
+            </p>
+            {sold && listing.soldToName ? (
+              <>
+                <p className="mt-1 truncate text-sm font-bold text-shift8-dark">
+                  {listing.soldToName}
+                </p>
+                {listing.soldPrice != null && (
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    {formatPrice(listing.soldPrice)}
+                  </p>
+                )}
+              </>
+            ) : latest ? (
+              <>
+                <p className="mt-1 text-lg font-black tracking-tight text-brand-dark">
+                  {formatPrice(latest.amount)}
+                </p>
+                <p className="flex items-center gap-1 truncate text-xs font-semibold text-muted-foreground">
+                  <TrendingUp className="h-3 w-3 shrink-0" />
+                  {latest.bidderName}
+                  {offerCount > 1 ? ` · ${offerCount} teklif` : ''}
+                </p>
+              </>
+            ) : (
+              <p className="mt-1 text-sm font-semibold text-muted-foreground">Henüz yok</p>
+            )}
+          </div>
+        </div>
+
+        <div className="mx-4 mb-3 ml-5">
+          <IbanCopyRow iban={resolveListingIban(listing)} compact stopPropagation />
+        </div>
+
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/60 px-4 py-2.5 pl-5">
+          {open ? (
+            <p className="text-[11px] font-semibold text-muted-foreground">
+              Kapanış · <span className="text-foreground">{deadlineLabel}</span>
+            </p>
+          ) : (
+            <p className="text-[11px] font-semibold text-muted-foreground">
+              {sold ? 'Satış tamamlandı' : 'Süre doldu'}
+            </p>
+          )}
+          <span className="text-[11px] font-bold" style={{ color: tone.bar }}>
+            Detay →
           </span>
-        )}
-        {cancelled && (
-          <span className={cn(styles.soldStamp, styles.expiredStamp)} aria-hidden>
-            <span>Kapandı</span>
-          </span>
-        )}
+        </div>
       </button>
     </li>
   );
 }
 
-function suggestedAmounts(minPrice: number, bestAmount: number | null): number[] {
-  const floor = bestAmount != null ? Math.max(minPrice, bestAmount) : minPrice;
-  const next = bestAmount != null && bestAmount >= minPrice ? bestAmount + 50 : minPrice;
-  const bumps = [floor, next, floor + 100, floor + 200];
-  return [...new Set(bumps.map((n) => Math.round(n)))].filter((n) => n >= minPrice).slice(0, 4);
+function suggestedAmounts(minPrice: number, bestAmount: number | null, maxPrice: number): number[] {
+  const nextMin = bestAmount != null ? bestAmount + MARKET_OFFER_STEP : minPrice;
+  const bumps = [nextMin, nextMin + MARKET_OFFER_STEP, nextMin + MARKET_OFFER_STEP * 2, maxPrice];
+  return [...new Set(bumps.map((n) => Math.round(n)))]
+    .filter((n) => n >= nextMin && n <= maxPrice)
+    .slice(0, 4);
 }
 
 function ListingDetail({
@@ -805,8 +921,9 @@ function ListingDetail({
 }) {
   const best = highestOffer(listing.offers);
   const latest = lastOffer(listing.offers);
-  const minRequired = listing.minPrice;
-  const [amount, setAmount] = useState(String(minRequired));
+  const minRequired = nextOfferMin(listing);
+  const maxPrice = marketMaxPrice(listing.durationHours);
+  const [amount, setAmount] = useState(String(Math.min(minRequired, maxPrice)));
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
@@ -819,10 +936,11 @@ function ListingDetail({
   const [editDate, setEditDate] = useState(listing.shiftDate);
   const [editSlot, setEditSlot] = useState(listing.slotLabel ?? '');
   const [editDuration, setEditDuration] = useState<ShiftDuration>(listing.durationHours);
+  const [editBoardHours, setEditBoardHours] = useState<BoardDurationChoice>(12);
   const [savingEdit, setSavingEdit] = useState(false);
 
   useEffect(() => {
-    setAmount(String(minRequired));
+    setAmount(String(Math.min(minRequired, maxPrice)));
     setNote('');
     setError('');
     setSuccess('');
@@ -833,7 +951,8 @@ function ListingDetail({
     setEditDate(listing.shiftDate);
     setEditSlot(listing.slotLabel ?? '');
     setEditDuration(listing.durationHours);
-  }, [listing, minRequired]);
+    setEditBoardHours(12);
+  }, [listing, minRequired, maxPrice]);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -854,7 +973,7 @@ function ListingDetail({
     b.createdAt.localeCompare(a.createdAt)
   );
   const parsedAmount = parsePriceInput(amount);
-  const chips = suggestedAmounts(listing.minPrice, best?.amount ?? null);
+  const chips = suggestedAmounts(listing.minPrice, best?.amount ?? null, maxPrice);
   const canBid = listing.status === 'open' && !isSeller;
   const offerError =
     parsedAmount == null || !myName.trim()
@@ -862,14 +981,20 @@ function ListingDetail({
       : validateOffer(listing, myName, parsedAmount);
   const offerReady = Boolean(myName.trim() && parsedAmount != null && !offerError);
   const deadlineLabel = formatListingDeadline(listing);
+  const sellerTone = sellerColorFor(listing.sellerName);
+  const dateParts = formatDatePartsTr(listing.shiftDate);
 
   const liveHint = (() => {
-    if (parsedAmount == null) return `En az ${formatPrice(listing.minPrice)} girmelisiniz.`;
+    if (parsedAmount == null) {
+      return best
+        ? `En az ${formatPrice(minRequired)} (+${MARKET_OFFER_STEP} ₺)`
+        : `En az ${formatPrice(listing.minPrice)} girmelisiniz.`;
+    }
     if (offerError) return offerError;
     if (latest && namesMatch(latest.bidderName, myName)) {
       return 'Şu an son teklifi siz verdiniz — vardiya saati gelince siz alırsınız.';
     }
-    return 'Son teklif veren, vardiya saati gelince satışı alır.';
+    return `Teklifler ${MARKET_OFFER_STEP} ₺ artarak verilir. Son teklif veren alır.`;
   })();
 
   const handleOffer = async (e: React.FormEvent) => {
@@ -966,12 +1091,19 @@ function ListingDetail({
     setSuccess('');
 
     const minPrice = parsePriceInput(editPrice);
+    const expiresAt = resolveExpiresAt({
+      shiftDate: editDate,
+      startTime: listing.startTime,
+      boardHours: editBoardHours,
+    });
     const validationError = validateListingInput({
       sellerName: myName,
       shiftDate: editDate,
       startTime: listing.startTime,
+      durationHours: editDuration,
       minPrice,
       iban: editIban,
+      expiresAt,
     });
     if (validationError) {
       setError(validationError);
@@ -993,6 +1125,8 @@ function ListingDetail({
           minPrice,
           iban: editIban,
           note: editNote || null,
+          boardHours: editBoardHours,
+          expiresAt,
         }),
       });
       const text = await res.text();
@@ -1011,6 +1145,50 @@ function ListingDetail({
     }
   };
 
+  const handleSaveIbanOnly = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+
+    const iban = normalizeIban(editIban);
+    if (!iban) {
+      setError('IBAN girin');
+      return;
+    }
+    if (!/^TR\d{24}$/.test(iban)) {
+      setError('Geçerli bir TR IBAN girin (TR + 24 rakam)');
+      return;
+    }
+
+    setSavingEdit(true);
+    try {
+      const res = await fetch(`/api/market/${listing.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          actorName: myName,
+          iban,
+        }),
+      });
+      const text = await res.text();
+      const json = text ? (JSON.parse(text) as { error?: string; listing?: ShiftMarketListing }) : {};
+      if (!res.ok) throw new Error(json.error ?? 'IBAN kaydedilemedi');
+      if (!json.listing) throw new Error('Sunucudan geçersiz yanıt alındı');
+
+      writeStoredIban(myName, iban);
+      onUpdated(json.listing);
+      setEditing(false);
+      setSuccess('IBAN kaydedildi.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'IBAN kaydedilemedi');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const listingIban = resolveListingIban(listing);
+  const canEditIbanOnly = isSeller && listing.status !== 'open';
+
   return (
     <div
       className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-6"
@@ -1020,28 +1198,58 @@ function ListingDetail({
       onClick={onClose}
     >
       <div className={styles.offerSheet} onClick={(e) => e.stopPropagation()}>
-        <div className="shrink-0 border-b border-border/60 px-5 py-4">
+        <div
+          className="shrink-0 border-b px-5 py-4"
+          style={{ backgroundColor: sellerTone.soft, borderColor: `${sellerTone.bar}44` }}
+        >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="truncate text-lg font-bold">{listing.sellerName}</p>
+              <p
+                className="text-[10px] font-bold uppercase tracking-wide"
+                style={{ color: sellerTone.text }}
+              >
+                Satıcı
+              </p>
+              <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                <span
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black text-white"
+                  style={{ backgroundColor: sellerTone.bar }}
+                >
+                  {listing.sellerName.charAt(0)}
+                </span>
+                <p className="truncate text-lg font-bold" style={{ color: sellerTone.text }}>
+                  {listing.sellerName}
+                </p>
                 <span
                   className={cn(
-                    'inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-xs font-black text-white',
+                    'inline-flex shrink-0 rounded-lg px-2.5 py-0.5 text-xs font-black text-white',
                     listing.durationHours === 4 ? 'bg-shift4' : 'bg-shift8'
                   )}
                 >
-                  {listing.durationHours === 4 ? '4s' : '8s'}
+                  {listing.durationHours === 4 ? '4 saat' : '8 saat'}
                 </span>
               </div>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                {formatDateTr(listing.shiftDate)} · {shiftLabel(listing)}
-              </p>
+              <div className="mt-3 flex items-center gap-3">
+                <div
+                  className={styles.dateBadge}
+                  style={{ backgroundColor: '#fff', color: sellerTone.text }}
+                >
+                  <span className={styles.dateDay}>{dateParts.day}</span>
+                  <span className={styles.dateMonth}>{dateParts.month.slice(0, 3)}</span>
+                  <span className={styles.dateWeekday}>{dateParts.weekday}</span>
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold" style={{ color: sellerTone.text }}>
+                    {formatDateTr(listing.shiftDate)}
+                  </p>
+                  <p className="mt-0.5 text-sm text-muted-foreground">{shiftLabel(listing)}</p>
+                </div>
+              </div>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl p-2 text-muted-foreground transition hover:bg-muted"
+              className="rounded-xl p-2 text-muted-foreground transition hover:bg-white/70"
               aria-label="Kapat"
             >
               <X className="h-5 w-5" />
@@ -1049,25 +1257,33 @@ function ListingDetail({
           </div>
 
           <div className="mt-4 grid grid-cols-3 gap-2">
-            <div className="rounded-2xl bg-canvas/80 px-3 py-3">
+            <div className="rounded-2xl bg-white/80 px-3 py-3">
               <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
-                Taban
+                Taban fiyat
               </p>
               <p className="mt-1 text-base font-black">{formatPrice(listing.minPrice)}</p>
             </div>
-            <div className="rounded-2xl bg-brand/15 px-3 py-3">
+            <div className="rounded-2xl bg-white/80 px-3 py-3">
               <p className="text-[10px] font-bold uppercase tracking-wide text-brand-dark/70">
                 Son teklif
               </p>
               <p className="mt-1 truncate text-base font-black text-brand-dark">
                 {latest ? formatPrice(latest.amount) : '—'}
               </p>
+              {latest && (
+                <p className="mt-0.5 truncate text-[11px] font-semibold text-brand-dark/70">
+                  {latest.bidderName}
+                </p>
+              )}
             </div>
-            <div className="rounded-2xl bg-canvas/80 px-3 py-3">
+            <div className="rounded-2xl bg-white/80 px-3 py-3">
               <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
                 Kapanış
               </p>
               <p className="mt-1 text-xs font-black leading-snug">{deadlineLabel}</p>
+              <p className="mt-1 text-[10px] font-semibold text-muted-foreground">
+                max. vardiya −{MARKET_CLOSE_BEFORE_SHIFT_HOURS}s
+              </p>
             </div>
           </div>
 
@@ -1077,8 +1293,56 @@ function ListingDetail({
             </p>
           )}
 
-          <div className="mt-3">
-            <IbanCopyRow iban={resolveListingIban(listing)} />
+          <div className="mt-3 space-y-2">
+            {!editing && <IbanCopyRow iban={listingIban} />}
+            {canEditIbanOnly && editing && (
+              <form
+                onSubmit={handleSaveIbanOnly}
+                noValidate
+                className="space-y-2 rounded-xl border border-brand/30 bg-white/80 p-3"
+              >
+                <label className="block text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                  Ödeme IBAN’ı
+                </label>
+                <input
+                  value={formatIbanDisplay(editIban)}
+                  onChange={(e) => setEditIban(normalizeIban(e.target.value))}
+                  placeholder={IBAN_PLACEHOLDER}
+                  className="input-field bg-white font-mono text-sm tracking-wide"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                <div className="flex gap-2">
+                  <button type="submit" disabled={savingEdit} className="btn-primary flex-1 py-2 text-sm">
+                    {savingEdit ? <Loader2 className="h-4 w-4 animate-spin" /> : 'IBAN kaydet'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditing(false);
+                      setEditIban(listingIban);
+                      setError('');
+                    }}
+                    className="rounded-xl px-3 text-xs font-semibold text-muted-foreground underline"
+                  >
+                    Vazgeç
+                  </button>
+                </div>
+              </form>
+            )}
+            {isSeller && !listingIban && !editing && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditing(true);
+                  setError('');
+                  setSuccess('');
+                }}
+                className="text-xs font-bold text-brand-dark underline underline-offset-2"
+              >
+                IBAN ekle
+              </button>
+            )}
           </div>
         </div>
 
@@ -1185,11 +1449,15 @@ function ListingDetail({
                     type="number"
                     inputMode="decimal"
                     min={1}
+                    max={marketMaxPrice(editDuration)}
                     step="1"
                     value={editPrice}
                     onChange={(e) => setEditPrice(e.target.value)}
                     className="input-field bg-white text-sm"
                   />
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    Tavan {formatPrice(marketMaxPrice(editDuration))}
+                  </p>
                 </div>
                 <div>
                   <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted-foreground">
@@ -1204,6 +1472,40 @@ function ListingDetail({
                     spellCheck={false}
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  Panoda kalma süresi
+                </label>
+                <select
+                  value={String(editBoardHours)}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setEditBoardHours(v === 'shift' ? 'shift' : Number(v));
+                  }}
+                  className="input-field bg-white text-sm"
+                >
+                  {BOARD_DURATION_OPTIONS.map((opt) => (
+                    <option key={String(opt.value)} value={String(opt.value)}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Yeni kapanış:{' '}
+                  {formatListingDeadline({
+                    shiftDate: editDate,
+                    startTime: listing.startTime,
+                    expiresAt: resolveExpiresAt({
+                      shiftDate: editDate,
+                      startTime: listing.startTime,
+                      boardHours: editBoardHours,
+                    }),
+                  })}
+                  {' '}
+                  (en geç vardiyadan {MARKET_CLOSE_BEFORE_SHIFT_HOURS} saat önce)
+                </p>
               </div>
 
               <div>
@@ -1292,7 +1594,7 @@ function ListingDetail({
             )}
           </div>
 
-          {isSeller && listing.status === 'open' && (
+          {isSeller && (listing.status === 'open' || listing.status === 'sold') && (
             <div className="grid gap-2 sm:grid-cols-2">
               {!editing && (
                 <button
@@ -1305,9 +1607,10 @@ function ListingDetail({
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-brand/40 bg-brand/10 px-4 py-3 text-sm font-semibold text-brand-dark transition hover:bg-brand/20"
                 >
                   <Pencil className="h-4 w-4" />
-                  Düzenle
+                  {listing.status === 'sold' ? 'IBAN ekle / düzelt' : 'Düzenle'}
                 </button>
               )}
+              {listing.status === 'open' && (
               <button
                 type="button"
                 onClick={handleRemove}
@@ -1320,6 +1623,7 @@ function ListingDetail({
                 <Trash2 className="h-4 w-4" />
                 İlanı panodan kaldır
               </button>
+              )}
             </div>
           )}
         </div>
@@ -1336,7 +1640,7 @@ function ListingDetail({
                 Teklif ver
               </p>
               <p className="text-[11px] font-semibold text-muted-foreground">
-                min. {formatPrice(listing.minPrice)}
+                {formatPrice(minRequired)} – {formatPrice(maxPrice)} · +{MARKET_OFFER_STEP} ₺
               </p>
             </div>
 
@@ -1365,11 +1669,12 @@ function ListingDetail({
               <input
                 type="number"
                 inputMode="decimal"
-                min={listing.minPrice}
-                step="1"
+                min={minRequired}
+                max={maxPrice}
+                step={MARKET_OFFER_STEP}
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                placeholder={String(listing.minPrice)}
+                placeholder={String(minRequired)}
                 aria-label="Teklif tutarı"
               />
             </div>

@@ -1,10 +1,9 @@
-/* Vardiya pazarı — yumuşak pano + post-it ilanlar */
+/* Vardiya pazarı — düzenli ilan kartları */
 
 .hero {
   @apply relative overflow-hidden rounded-3xl px-5 py-8 text-center sm:px-10 sm:py-12;
   background:
-    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(245, 197, 24, 0.35), transparent 70%),
-    radial-gradient(ellipse 50% 40% at 100% 100%, rgba(37, 99, 235, 0.08), transparent),
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(245, 197, 24, 0.28), transparent 70%),
     linear-gradient(165deg, #fffef8 0%, #f7f3e8 48%, #eef2ef 100%);
   box-shadow: 0 1px 2px rgba(10, 15, 12, 0.04), 0 16px 40px rgba(10, 15, 12, 0.06);
 }
@@ -21,91 +20,53 @@
 }
 
 .board {
-  @apply relative overflow-hidden rounded-3xl p-4 sm:p-7;
-  background-color: #f3efe6;
-  background-image:
-    radial-gradient(rgba(120, 100, 70, 0.07) 1px, transparent 1.5px),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(230, 222, 205, 0.55));
-  background-size: 14px 14px, 100% 100%;
-  box-shadow:
-    inset 0 0 0 1px rgba(120, 100, 70, 0.12),
-    0 12px 32px rgba(10, 15, 12, 0.06);
+  @apply relative overflow-hidden rounded-3xl border border-border/60 bg-canvas/40 p-3 sm:p-5;
 }
 
-.postit {
-  @apply relative rounded-[3px] px-4 pb-5 pt-8 text-left transition-transform duration-200;
-  box-shadow:
-    0 12px 20px -10px rgba(34, 28, 16, 0.35),
-    0 2px 5px rgba(34, 28, 16, 0.12);
-  clip-path: polygon(0 0, 100% 0, 100% 92%, 92% 100%, 0 100%);
+.listingCard {
+  @apply relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-border/70 bg-white text-left shadow-sm transition;
+  box-shadow: 0 1px 2px rgba(10, 15, 12, 0.04), 0 8px 24px rgba(10, 15, 12, 0.04);
 }
 
-.postit:hover {
-  z-index: 1;
+.listingCard:hover {
+  @apply shadow-card;
+  transform: translateY(-2px);
 }
 
-.postit::after {
-  content: '';
-  @apply pointer-events-none absolute bottom-0 right-0 h-7 w-7;
-  background-image: linear-gradient(
-    135deg,
-    transparent 40%,
-    rgba(40, 30, 10, 0.18) 48%,
-    rgba(40, 30, 10, 0.08) 62%,
-    transparent 78%
-  );
+.listingCardMuted {
+  @apply opacity-75;
 }
 
-.postitSafe {
-  @apply pr-5;
+.sellerBar {
+  @apply absolute inset-y-0 left-0 w-1.5;
 }
 
-.toneYellow {
-  background-image: linear-gradient(165deg, #fff7c2 0%, #fde68a 100%);
-  color: #4a3608;
-}
-.tonePink {
-  background-image: linear-gradient(165deg, #ffe4f1 0%, #f9c9e2 100%);
-  color: #6b1b46;
-}
-.toneBlue {
-  background-image: linear-gradient(165deg, #e0efff 0%, #bfdbfe 100%);
-  color: #123a72;
-}
-.toneGreen {
-  background-image: linear-gradient(165deg, #e3fce9 0%, #bbf7d0 100%);
-  color: #14532d;
-}
-.toneOrange {
-  background-image: linear-gradient(165deg, #ffe8d0 0%, #fed7aa 100%);
-  color: #7c2d12;
+.dateBadge {
+  @apply flex min-w-[4.25rem] flex-col items-center justify-center rounded-2xl px-2 py-2 text-center shadow-sm;
 }
 
-.pushpin {
-  @apply absolute left-1/2 top-2 h-[18px] w-[18px] -translate-x-1/2 rounded-full;
-  background-image:
-    radial-gradient(circle at 33% 27%, rgba(255, 255, 255, 0.95) 0 11%, transparent 12%),
-    radial-gradient(circle at 50% 44%, #ef5350 0%, #c62828 56%, #7f1d1d 100%);
-  box-shadow:
-    0 2px 3px rgba(34, 20, 6, 0.4),
-    0 0 0 1px rgba(110, 18, 18, 0.3),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.28);
+.dateDay {
+  @apply text-2xl font-black leading-none tracking-tight;
 }
 
-.soldStamp {
-  @apply pointer-events-none absolute inset-0 z-20 flex items-center justify-center;
-}
-.soldStamp span {
-  @apply rounded-md border-[3px] bg-white/55 px-3 py-1 text-base font-black uppercase tracking-widest backdrop-blur-[1px] sm:text-lg;
-  border-color: rgba(190, 24, 24, 0.85);
-  color: rgba(185, 28, 28, 0.9);
-  transform: rotate(-14deg);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+.dateMonth {
+  @apply mt-0.5 text-[10px] font-bold uppercase tracking-wide;
 }
 
-.expiredStamp span {
-  border-color: rgba(90, 107, 96, 0.55);
-  color: rgba(90, 107, 96, 0.7);
+.dateWeekday {
+  @apply text-[10px] font-semibold opacity-80;
+}
+
+.ruleBanner {
+  @apply flex items-start gap-3 rounded-2xl border border-amber-200/80 bg-amber-50 px-4 py-3 text-sm text-amber-950;
+}
+
+.metaLabel {
+  @apply text-[10px] font-bold uppercase tracking-wide text-muted-foreground;
+}
+
+.metaValue {
+  @apply text-sm font-semibold text-foreground;
 }
 
 .offerSheet {

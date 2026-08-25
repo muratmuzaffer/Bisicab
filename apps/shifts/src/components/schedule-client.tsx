@@ -9,6 +9,7 @@ import {
   List,
   Search,
   Sparkles,
+  Trophy,
   User,
   Users,
   X,
@@ -16,6 +17,12 @@ import {
 import { AppShell } from '@/components/app-shell';
 import { useDriverIdentity } from '@/components/driver-identity';
 import { MonthNavigator } from '@/components/month-navigator';
+import {
+  computeEarningsRanking,
+  doublePayDatesLabel,
+  formatEarningsTl,
+  HOURLY_EARNINGS_TL,
+} from '@/lib/earnings';
 import type { ScheduleData, ShiftScheduleEntry, ViewMode } from '@/lib/types';
 import {
   getShiftVisualKind,
@@ -61,18 +68,23 @@ export function ScheduleClient({
   const [view, setView] = useState<ViewMode>('calendar');
   const [showSuggestions, setShowSuggestions] = useState(false);
 
-  const loadMonth = useCallback(async (y: number, m: number) => {
-    setLoading(true);
+  const loadMonth = useCallback(async (y: number, m: number, opts?: { silent?: boolean }) => {
+    if (!opts?.silent) setLoading(true);
     try {
-      const res = await fetch(`/api/schedule?year=${y}&month=${m}`);
+      const res = await fetch(`/api/schedule?year=${y}&month=${m}`, { cache: 'no-store' });
       const json = await res.json();
       setData(json.data);
       setYear(y);
       setMonth(m);
     } finally {
-      setLoading(false);
+      if (!opts?.silent) setLoading(false);
     }
   }, []);
+
+  // Değişim / pazar satışları güncel kalsın (SSR önbelleği eski kalmasın)
+  useEffect(() => {
+    void loadMonth(initialYear, initialMonth, { silent: true });
+  }, [initialYear, initialMonth, loadMonth]);
 
   const navigateMonth = (delta: number) => {
     let newMonth = month + delta;
@@ -109,6 +121,11 @@ export function ScheduleClient({
       .sort((a, b) => a.shiftDate.localeCompare(b.shiftDate));
   }, [data, activeName]);
 
+  const myHours = useMemo(
+    () => myShifts.reduce((sum, shift) => sum + (shift.durationHours === 4 ? 4 : 8), 0),
+    [myShifts]
+  );
+
   const stats = useMemo(() => {
     if (!data) return null;
     const shifts4 = data.entries.filter((e) => e.durationHours === 4).length;
@@ -119,8 +136,21 @@ export function ScheduleClient({
       shifts4,
       shifts8,
       mine: myShifts.length,
+      myHours,
     };
-  }, [data, driverNames.length, myShifts.length]);
+  }, [data, driverNames.length, myShifts.length, myHours]);
+
+  const earningsRanking = useMemo(
+    () => (data ? computeEarningsRanking(data.entries) : []),
+    [data]
+  );
+
+  const myEarningsRank = useMemo(() => {
+    if (!myName.trim()) return null;
+    const index = earningsRanking.findIndex((row) => namesMatch(row.driverName, myName));
+    if (index < 0) return null;
+    return { rank: index + 1, row: earningsRanking[index]! };
+  }, [earningsRanking, myName]);
 
   const pickLookupName = (name: string) => {
     setSearch(name);
@@ -277,7 +307,7 @@ export function ScheduleClient({
                 {activeName && stats.mine > 0 && (
                   <span className="stat-pill bg-brand/15 text-brand-dark">
                     <User className="h-3.5 w-3.5" />
-                    {stats.mine} sizin
+                    {stats.mine} vardiya · {stats.myHours} saat
                   </span>
                 )}
               </div>
@@ -331,7 +361,7 @@ export function ScheduleClient({
                 </div>
                 {myShifts.length > 0 && (
                   <span className="rounded-full bg-brand/15 px-3 py-1 text-sm font-bold text-brand-dark">
-                    {myShifts.length} gün
+                    {myShifts.length} vardiya · {myHours} saat
                   </span>
                 )}
               </div>
@@ -414,6 +444,98 @@ export function ScheduleClient({
             </div>
           )}
         </div>
+      )}
+
+      {!loading && data && earningsRanking.length > 0 && (
+        <section className="animate-slide-up mt-8">
+          <div className="card overflow-hidden">
+            <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border/60 bg-gradient-to-br from-brand/10 via-white to-shift8-light/40 px-5 py-5 sm:px-8">
+              <div>
+                <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-brand/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-brand-dark">
+                  <Trophy className="h-3.5 w-3.5" />
+                  Kazanç sıralaması
+                </div>
+                <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
+                  Kim ne kadar kazanır?
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Saatlik {formatEarningsTl(HOURLY_EARNINGS_TL)} × güncel vardiya saatleri
+                  (Değişim ve Pazar satışları uygulanmış)
+                  {doublePayDatesLabel()
+                    ? ` · ${doublePayDatesLabel()} resmi tatil: çift mesai (8s → 5.600 ₺)`
+                    : ''}{' '}
+                  · {formatMonthYear(year, month)} · en çoktan aza
+                </p>
+              </div>
+              {myEarningsRank && (
+                <div className="rounded-2xl border border-brand/30 bg-brand/10 px-4 py-3 text-sm">
+                  <p className="text-xs font-bold uppercase tracking-wide text-brand-dark/70">
+                    Senin sıran
+                  </p>
+                  <p className="mt-0.5 text-lg font-black text-brand-dark">
+                    #{myEarningsRank.rank} · {formatEarningsTl(myEarningsRank.row.earnings)}
+                  </p>
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    {myEarningsRank.row.totalHours} saat · {myEarningsRank.row.shiftCount} vardiya
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <ol className="divide-y divide-border/60">
+              {earningsRanking.map((row, index) => {
+                const isMe = Boolean(myName.trim()) && namesMatch(row.driverName, myName);
+                return (
+                  <li
+                    key={row.driverName}
+                    className={cn(
+                      'flex items-center gap-3 px-5 py-3.5 sm:px-8',
+                      isMe && 'bg-brand/10'
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-black',
+                        index === 0 && 'bg-brand text-brand-dark',
+                        index === 1 && 'bg-shift8-light text-shift8-dark',
+                        index === 2 && 'bg-shift4-light text-shift4-dark',
+                        index > 2 && 'bg-canvas text-muted-foreground'
+                      )}
+                    >
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-bold">
+                        {row.driverName}
+                        {isMe && (
+                          <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-brand-dark">
+                            Sen
+                          </span>
+                        )}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {row.totalHours} saat · {row.shiftCount} vardiya
+                        {row.shifts8 > 0 ? ` · ${row.shifts8}×8s` : ''}
+                        {row.shifts4 > 0 ? ` · ${row.shifts4}×4s` : ''}
+                        {row.doublePayHours > 0
+                          ? ` · ${row.doublePayHours}s çift mesai`
+                          : ''}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-base font-black tracking-tight sm:text-lg">
+                        {formatEarningsTl(row.earnings)}
+                      </p>
+                      <p className="text-[11px] font-semibold text-muted-foreground">
+                        {formatEarningsTl(HOURLY_EARNINGS_TL)}/saat
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </section>
       )}
     </AppShell>
   );

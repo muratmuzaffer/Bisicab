@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import {
   CheckCircle2,
@@ -298,9 +299,34 @@ export function AdminClient() {
   return (
     <div className="min-h-screen bg-canvas">
       <header className="border-b border-border bg-brand-dark px-6 py-4 text-white">
-        <h1 className="text-xl font-bold">
-          <span className="text-brand">Bisi</span>Cab Vardiya Yönetimi
-        </h1>
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
+          <h1 className="text-xl font-bold">
+            <span className="text-brand">Bisi</span>Cab Vardiya Yönetimi
+          </h1>
+          <nav className="flex gap-2 text-sm font-semibold">
+            <Link href="/yonetim" className="rounded-lg bg-brand px-3 py-1.5 text-brand-dark">
+              Yönetim
+            </Link>
+            <Link
+              href="/yonetim/suruculer"
+              className="rounded-lg px-3 py-1.5 text-white/80 transition hover:bg-white/10 hover:text-white"
+            >
+              Sürücüler
+            </Link>
+            <Link
+              href="/yonetim/teklifler"
+              className="rounded-lg px-3 py-1.5 text-white/80 transition hover:bg-white/10 hover:text-white"
+            >
+              Pazar
+            </Link>
+            <Link
+              href="/yonetim/firsatlar"
+              className="rounded-lg px-3 py-1.5 text-white/80 transition hover:bg-white/10 hover:text-white"
+            >
+              Fırsatlar
+            </Link>
+          </nav>
+        </div>
       </header>
 
       <main className="mx-auto max-w-5xl space-y-6 p-6">
@@ -330,7 +356,7 @@ export function AdminClient() {
             </button>
           </div>
           <p className="mb-4 text-sm text-muted-foreground">
-            Sürücü isim seçip “Devam et” dediğinde kaydedilir. Son 150 giriş.
+            Sürücü telefonla giriş yaptığında kaydedilir. Son 150 giriş.
           </p>
           {visitsError && (
             <p className="mb-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -409,9 +435,14 @@ export function AdminClient() {
                         ) : (
                           <>
                             {swap.requesterName}
-                            {swap.requesterShifts.length > 0 && <> ↔ {swap.partnerName}</>}
-                            {swap.requesterShifts.length === 0 && (
+                            {swap.requesterShifts.length > 0 && swap.partnerShifts.length > 0 && (
+                              <> ↔ {swap.partnerName}</>
+                            )}
+                            {swap.requesterShifts.length === 0 && swap.partnerShifts.length > 0 && (
                               <span className="text-muted-foreground"> ← {swap.partnerName}</span>
+                            )}
+                            {swap.partnerShifts.length === 0 && swap.requesterShifts.length > 0 && (
+                              <span className="text-muted-foreground"> → {swap.partnerName}</span>
                             )}
                           </>
                         )}

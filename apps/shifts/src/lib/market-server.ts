@@ -3,6 +3,7 @@ import {
   createLocalListing,
   createLocalOffer,
   deleteLocalListing,
+  deleteLocalOffer,
   findLocalListing,
   listLocalListings,
   resolveLocalExpiredListings,
@@ -12,9 +13,12 @@ import {
 import {
   isListingExpired,
   lastOffer,
+  marketMaxPrice,
   normalizeIban,
+  resolveExpiresAt,
   validateListingInput,
   validateOffer,
+  formatPrice,
 } from './market-utils';
 import type {
   CreateListingInput,
@@ -23,6 +27,7 @@ import type {
   ShiftMarketListing,
   ShiftMarketOffer,
   UpdateListingInput,
+  AdminMarketOfferRow,
 } from './market-types';
 import type { ShiftDuration } from './types';
 import { namesMatch } from './utils';
@@ -93,6 +98,7 @@ function mapListing(row: Record<string, unknown>): ShiftMarketListing {
     minPrice: toNumber(row.min_price),
     iban: normalizeIban((row.iban as string | null) ?? null) || null,
     note: (row.note as string | null) ?? null,
+    expiresAt: (row.expires_at as string | null) ?? null,
     status: (row.status as MarketListingStatus) ?? 'open',
     soldToName: (row.sold_to_name as string | null) ?? null,
     soldPrice: row.sold_price === null || row.sold_price === undefined ? null : toNumber(row.sold_price),
@@ -227,6 +233,13 @@ async function fetchListingById(id: string): Promise<ShiftMarketListing | null> 
 }
 
 export async function createListing(input: CreateListingInput): Promise<ShiftMarketListing> {
+  const expiresAt = resolveExpiresAt({
+    shiftDate: input.shiftDate,
+    startTime: input.startTime,
+    boardHours: input.boardHours,
+    expiresAt: input.expiresAt,
+  });
+
   const payload: CreateListingInput = {
     ...input,
     sellerName: input.sellerName.trim(),
@@ -234,6 +247,7 @@ export async function createListing(input: CreateListingInput): Promise<ShiftMar
     note: input.note?.trim() || null,
     iban: normalizeIban(input.iban) || null,
     durationHours: input.durationHours ?? 8,
+    expiresAt,
   };
 
   if (!isSupabaseConfigured()) {
@@ -252,6 +266,7 @@ export async function createListing(input: CreateListingInput): Promise<ShiftMar
     min_price: payload.minPrice,
     iban: payload.iban,
     note: payload.note,
+    expires_at: payload.expiresAt,
   };
 
   let { data, error } = await supabase
@@ -261,16 +276,27 @@ export async function createListing(input: CreateListingInput): Promise<ShiftMar
     .single();
 
   if (error && isMissingColumnError(error)) {
-    const { iban: _iban, ...withoutIban } = insertRow;
-    const retry = await supabase
+    // expires_at yoksa IBAN ile dene; IBAN sütunu yoksa sessizce düşürme
+    const { expires_at: _exp, ...withoutExpires } = insertRow;
+    let retry = await supabase
       .from(LISTINGS_TABLE)
-      .insert(withoutIban)
+      .insert(withoutExpires)
       .select('*, shift_market_offers(*)')
       .single();
+
+    if (retry.error && isMissingColumnError(retry.error) && /iban/i.test(retry.error.message ?? '')) {
+      throw new Error(
+        'IBAN sütunu yok. Supabase’de 0020_shift_market_iban.sql migration’ını çalıştırın.'
+      );
+    }
+
     data = retry.data;
     error = retry.error;
     if (!error && data) {
-      return { ...mapListing(data as Record<string, unknown>), iban: payload.iban ?? null };
+      return {
+        ...mapListing(data as Record<string, unknown>),
+        expiresAt: payload.expiresAt ?? null,
+      };
     }
   }
 
@@ -358,6 +384,69 @@ export async function createOffer(
   return updated;
 }
 
+export async function deleteOffer(
+  listingId: string,
+  offerId: string
+): Promise<ShiftMarketListing> {
+  const listing = await fetchListingById(listingId);
+  if (!listing) throw new Error('İlan bulunamadı');
+
+  const offer = listing.offers.find((item) => item.id === offerId);
+  if (!offer) throw new Error('Teklif bulunamadı');
+
+  if (!isSupabaseConfigured()) {
+    if (!canUseLocalFallback()) throw new Error('Supabase yapılandırılmamış');
+    return deleteLocalOffer(listingId, offerId);
+  }
+
+  const supabase = getServiceClient();
+  const { error } = await supabase
+    .from(OFFERS_TABLE)
+    .delete()
+    .eq('id', offerId)
+    .eq('listing_id', listingId);
+
+  if (error) {
+    if (isMissingTableError(error)) throw new Error(migrationHint());
+    if (canUseLocalFallback()) return deleteLocalOffer(listingId, offerId);
+    throw new Error(error.message ?? 'Teklif silinemedi');
+  }
+
+  const refreshed = await fetchListingById(listingId);
+  if (!refreshed) throw new Error('İlan okunamadı');
+  return refreshed;
+}
+
+/** Admin paneli: tüm teklifleri ilan bilgisiyle düz liste. */
+export async function fetchAdminMarketOffers(limit = 200): Promise<AdminMarketOfferRow[]> {
+  const listings = await fetchListings(Math.min(limit, 200));
+  const rows: AdminMarketOfferRow[] = [];
+
+  for (const listing of listings) {
+    for (const offer of listing.offers) {
+      rows.push({
+        offerId: offer.id,
+        listingId: listing.id,
+        bidderName: offer.bidderName,
+        amount: offer.amount,
+        note: offer.note,
+        createdAt: offer.createdAt,
+        sellerName: listing.sellerName,
+        shiftDate: listing.shiftDate,
+        durationHours: listing.durationHours,
+        slotLabel: listing.slotLabel,
+        startTime: listing.startTime,
+        endTime: listing.endTime,
+        listingStatus: listing.status,
+        minPrice: listing.minPrice,
+      });
+    }
+  }
+
+  rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return rows.slice(0, limit);
+}
+
 export async function acceptOffer(
   listingId: string,
   offerId: string,
@@ -406,8 +495,21 @@ export async function updateListingDetails(
   if (!namesMatch(listing.sellerName, input.actorName)) {
     throw new Error('İlanı yalnızca sahibi düzenleyebilir');
   }
-  if (listing.status !== 'open') {
-    throw new Error('Yalnızca açık ilanlar düzenlenebilir');
+  const ibanOnly =
+    listing.status !== 'open' &&
+    input.iban !== undefined &&
+    input.shiftDate === undefined &&
+    input.slotLabel === undefined &&
+    input.startTime === undefined &&
+    input.endTime === undefined &&
+    input.durationHours === undefined &&
+    input.minPrice === undefined &&
+    input.note === undefined &&
+    input.boardHours === undefined &&
+    input.expiresAt === undefined;
+
+  if (listing.status !== 'open' && !ibanOnly) {
+    throw new Error('Kapalı ilanlarda yalnızca IBAN güncellenebilir');
   }
 
   const next = {
@@ -429,23 +531,43 @@ export async function updateListingDetails(
         ? normalizeIban(input.iban) || null
         : listing.iban,
     note: input.note !== undefined ? input.note?.trim() || null : listing.note,
+    expiresAt:
+      input.boardHours !== undefined || input.expiresAt !== undefined
+        ? resolveExpiresAt({
+            shiftDate: input.shiftDate?.trim() || listing.shiftDate,
+            startTime:
+              input.startTime !== undefined ? input.startTime : listing.startTime,
+            boardHours: input.boardHours,
+            expiresAt: input.expiresAt,
+          })
+        : listing.expiresAt,
   };
 
-  const validationError = validateListingInput({
-    sellerName: listing.sellerName,
-    shiftDate: next.shiftDate,
-    startTime: next.startTime,
-    minPrice: next.minPrice,
-    iban: next.iban,
-  });
-  if (validationError) throw new Error(validationError);
+  if (ibanOnly) {
+    const iban = normalizeIban(next.iban);
+    if (!iban) throw new Error('IBAN girin');
+    if (!/^TR\d{24}$/.test(iban)) {
+      throw new Error('Geçerli bir TR IBAN girin (TR + 24 rakam)');
+    }
+  } else {
+    const validationError = validateListingInput({
+      sellerName: listing.sellerName,
+      shiftDate: next.shiftDate,
+      startTime: next.startTime,
+      durationHours: next.durationHours,
+      minPrice: next.minPrice,
+      iban: next.iban,
+      expiresAt: next.expiresAt,
+    });
+    if (validationError) throw new Error(validationError);
 
-  if (listing.offers.length > 0) {
-    const lowestOffer = Math.min(...listing.offers.map((offer) => offer.amount));
-    if (next.minPrice > lowestOffer) {
-      throw new Error(
-        `Taban fiyat mevcut tekliflerin üstünde olamaz (en düşük teklif: ${lowestOffer} ₺)`
-      );
+    if (listing.offers.length > 0) {
+      const lowestOffer = Math.min(...listing.offers.map((offer) => offer.amount));
+      if (next.minPrice > lowestOffer) {
+        throw new Error(
+          `Taban fiyat mevcut tekliflerin üstünde olamaz (en düşük teklif: ${lowestOffer} ₺)`
+        );
+      }
     }
   }
 
@@ -464,13 +586,19 @@ export async function updateListingDetails(
     min_price: next.minPrice,
     iban: next.iban,
     note: next.note,
+    expires_at: next.expiresAt,
   };
 
   let { error } = await supabase.from(LISTINGS_TABLE).update(updateRow).eq('id', listingId);
 
   if (error && isMissingColumnError(error)) {
-    const { iban: _iban, ...withoutIban } = updateRow;
-    const retry = await supabase.from(LISTINGS_TABLE).update(withoutIban).eq('id', listingId);
+    const { expires_at: _exp, ...withoutExpires } = updateRow;
+    let retry = await supabase.from(LISTINGS_TABLE).update(withoutExpires).eq('id', listingId);
+    if (retry.error && isMissingColumnError(retry.error) && /iban/i.test(retry.error.message ?? '')) {
+      throw new Error(
+        'IBAN sütunu yok. Supabase’de 0020_shift_market_iban.sql migration’ını çalıştırın.'
+      );
+    }
     error = retry.error;
   }
 
@@ -481,7 +609,11 @@ export async function updateListingDetails(
 
   const updated = await fetchListingById(listingId);
   if (!updated) throw new Error('İlan okunamadı');
-  return { ...updated, iban: next.iban ?? updated.iban };
+  return {
+    ...updated,
+    iban: next.iban ?? updated.iban,
+    expiresAt: next.expiresAt ?? updated.expiresAt,
+  };
 }
 
 export async function cancelListing(listingId: string, actorName: string): Promise<void> {
@@ -490,7 +622,65 @@ export async function cancelListing(listingId: string, actorName: string): Promi
   if (!namesMatch(listing.sellerName, actorName)) {
     throw new Error('İlanı yalnızca sahibi kaldırabilir');
   }
+  await deleteListingById(listingId);
+}
 
+/** Admin: ilanı sahibi kontrolü olmadan kaldırır. */
+export async function adminDeleteListing(listingId: string): Promise<void> {
+  const listing = await fetchListingById(listingId);
+  if (!listing) throw new Error('İlan bulunamadı');
+  await deleteListingById(listingId);
+}
+
+/** Admin: taban fiyatı günceller (tavan kurallarına uyar). */
+export async function adminUpdateListingMinPrice(
+  listingId: string,
+  minPrice: number
+): Promise<ShiftMarketListing> {
+  const listing = await fetchListingById(listingId);
+  if (!listing) throw new Error('İlan bulunamadı');
+  if (!Number.isFinite(minPrice) || minPrice <= 0) {
+    throw new Error('Geçerli bir taban fiyat girin');
+  }
+
+  const maxPrice = marketMaxPrice(listing.durationHours);
+  if (minPrice > maxPrice) {
+    throw new Error(
+      `Taban fiyat en fazla ${formatPrice(maxPrice)} olabilir (${listing.durationHours === 4 ? '4' : '8'} saat)`
+    );
+  }
+
+  if (listing.offers.length > 0) {
+    const lowestOffer = Math.min(...listing.offers.map((offer) => offer.amount));
+    if (minPrice > lowestOffer) {
+      throw new Error(
+        `Taban fiyat mevcut tekliflerin üstünde olamaz (en düşük teklif: ${formatPrice(lowestOffer)})`
+      );
+    }
+  }
+
+  if (!isSupabaseConfigured()) {
+    if (!canUseLocalFallback()) throw new Error('Supabase yapılandırılmamış');
+    return updateLocalListing(listingId, { minPrice });
+  }
+
+  const supabase = getServiceClient();
+  const { error } = await supabase
+    .from(LISTINGS_TABLE)
+    .update({ min_price: minPrice })
+    .eq('id', listingId);
+
+  if (error) {
+    if (canUseLocalFallback()) return updateLocalListing(listingId, { minPrice });
+    throw new Error(error.message ?? 'Fiyat güncellenemedi');
+  }
+
+  const updated = await fetchListingById(listingId);
+  if (!updated) throw new Error('İlan okunamadı');
+  return updated;
+}
+
+async function deleteListingById(listingId: string): Promise<void> {
   if (!isSupabaseConfigured()) {
     if (!canUseLocalFallback()) throw new Error('Supabase yapılandırılmamış');
     await deleteLocalListing(listingId);

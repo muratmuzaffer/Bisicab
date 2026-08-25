@@ -1,7 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { randomUUID } from 'crypto';
-import { parseMarketListingIdFromNote } from './swap-utils';
+import { parseMarketListingIdFromNote, parseVacatedShiftsFromNote } from './swap-utils';
 import type { ShiftSwap, ShiftSwapSource, SwapShiftItem } from './types';
 
 const SWAPS_FILE = path.join(process.cwd(), 'data', 'swaps.json');
@@ -15,6 +15,7 @@ type StoredSwapInput = {
   partnerSlot: string | null;
   requesterShifts: SwapShiftItem[];
   partnerShifts: SwapShiftItem[];
+  vacatedShifts?: SwapShiftItem[];
   note: string | null;
   oneWay?: boolean;
   source?: ShiftSwapSource;
@@ -31,6 +32,8 @@ function normalizeStoredSwap(swap: ShiftSwap): ShiftSwap {
     Boolean(swap.note?.startsWith('Pazar ·'))
       ? 'market'
       : 'swap';
+  const vacatedShifts =
+    swap.vacatedShifts?.length ? swap.vacatedShifts : parseVacatedShiftsFromNote(swap.note);
   return {
     ...swap,
     cancelRequestedAt: swap.cancelRequestedAt ?? null,
@@ -38,6 +41,7 @@ function normalizeStoredSwap(swap: ShiftSwap): ShiftSwap {
     source,
     marketListingId,
     soldPrice: swap.soldPrice ?? null,
+    vacatedShifts,
   };
 }
 
@@ -91,6 +95,7 @@ export async function createLocalSwap(input: StoredSwapInput): Promise<ShiftSwap
     partnerSlot: input.partnerSlot ?? legacyTake?.slot ?? null,
     requesterShifts,
     partnerShifts,
+    vacatedShifts: input.vacatedShifts ?? [],
     note: input.note?.trim() ?? null,
     createdAt: new Date().toISOString(),
     cancelRequestedAt: null,

@@ -12,11 +12,15 @@ import {
 } from './local-swap-store';
 import type { ShiftMarketListing } from './market-types';
 import {
+  attachVacatedShiftsToNote,
+  dedupeSwaps,
   isMarketSwap,
+  marketListingIdOfSwap,
   marketListingToSwapInput,
   normalizeCreateSwapInput,
   parseMarketListingIdFromNote,
   parseSwapShiftsJson,
+  parseVacatedShiftsFromNote,
 } from './swap-utils';
 import type { CreateShiftSwapInput, ShiftSwap, ShiftSwapSource, SwapShiftItem } from './types';
 
@@ -39,56 +43,83 @@ function legacyFromShifts(
   const firstTake = partnerShifts[0];
   return {
     requesterDate: firstGive?.date ?? null,
-    partnerDate: firstTake?.date ?? '',
+    partnerDate: firstTake?.date ?? firstGive?.date ?? '',
     requesterSlot: firstGive?.slot ?? null,
-    partnerSlot: firstTake?.slot ?? null,
+    partnerSlot: firstTake?.slot ?? firstGive?.slot ?? null,
   };
 }
 
 function mapRow(row: Record<string, unknown>): ShiftSwap {
   const parsedRequester = parseSwapShiftsJson(row.requester_shifts);
   const parsedPartner = parseSwapShiftsJson(row.partner_shifts);
-  const legacy = legacyFromShifts(parsedRequester, parsedPartner);
 
-  const requesterShifts =
-    parsedRequester.length > 0
-      ? parsedRequester
-      : legacy.requesterDate
-        ? [{ date: legacy.requesterDate, slot: legacy.requesterSlot ?? '', hours: 8 as const }]
-        : [];
+  // jsonb tarafı doluysa boş tarafı legacy kolonla doldurma.
+  // Aksi halde karşılıksız vermede partner_date (= verilen gün) sahte “alınan”
+  // vardiya üretir ve apply çizelgeyi geri alır.
+  const hasJsonPayload = parsedRequester.length > 0 || parsedPartner.length > 0;
 
-  const partnerShifts =
-    parsedPartner.length > 0
-      ? parsedPartner
-      : legacy.partnerDate
-        ? [{ date: legacy.partnerDate, slot: legacy.partnerSlot ?? '', hours: 4 as const }]
-        : [];
+  const requesterShifts = hasJsonPayload
+    ? parsedRequester
+    : row.requester_date
+      ? [
+          {
+            date: row.requester_date as string,
+            slot: (row.requester_slot as string | null) ?? '',
+            hours: 8 as const,
+          },
+        ]
+      : [];
+
+  const partnerShifts = hasJsonPayload
+    ? parsedPartner
+    : row.partner_date
+      ? [
+          {
+            date: row.partner_date as string,
+            slot: (row.partner_slot as string | null) ?? '',
+            hours: 4 as const,
+          },
+        ]
+      : [];
+
+  const legacy = legacyFromShifts(requesterShifts, partnerShifts);
 
   const note = (row.note as string | null) ?? null;
+  const vacatedFromCol = parseSwapShiftsJson(row.vacated_shifts);
+  const vacatedShifts =
+    vacatedFromCol.length > 0 ? vacatedFromCol : parseVacatedShiftsFromNote(note);
   const marketListingId =
     (row.market_listing_id as string | null | undefined) ??
     parseMarketListingIdFromNote(note);
   const rawSource = row.source as string | null | undefined;
   const source: ShiftSwapSource =
-    rawSource === 'market' || Boolean(marketListingId) || Boolean(note?.startsWith('Pazar ·'))
+    rawSource === 'market' || Boolean(marketListingId) || Boolean(note && /^Pazar\b/i.test(note))
       ? 'market'
       : 'swap';
   const soldPriceRaw = row.sold_price;
-  const soldPrice =
-    soldPriceRaw === null || soldPriceRaw === undefined
-      ? null
-      : Number(soldPriceRaw);
+  let soldPrice =
+    soldPriceRaw === null || soldPriceRaw === undefined ? null : Number(soldPriceRaw);
+  if (soldPrice == null || !Number.isFinite(soldPrice)) {
+    const fromNote = note?.match(/Pazar\s·\s([\d.]+)\s*₺/);
+    if (fromNote?.[1]) {
+      const parsed = Number(fromNote[1].replace(/\./g, ''));
+      soldPrice = Number.isFinite(parsed) ? parsed : null;
+    } else {
+      soldPrice = null;
+    }
+  }
 
   return {
     id: row.id as string,
     requesterName: row.requester_name as string,
     partnerName: row.partner_name as string,
-    requesterDate: legacy.requesterDate,
-    partnerDate: legacy.partnerDate,
-    requesterSlot: legacy.requesterSlot,
-    partnerSlot: legacy.partnerSlot,
+    requesterDate: legacy.requesterDate ?? (row.requester_date as string | null) ?? null,
+    partnerDate: legacy.partnerDate || ((row.partner_date as string | null) ?? ''),
+    requesterSlot: legacy.requesterSlot ?? (row.requester_slot as string | null) ?? null,
+    partnerSlot: legacy.partnerSlot ?? (row.partner_slot as string | null) ?? null,
     requesterShifts,
     partnerShifts,
+    vacatedShifts,
     note,
     createdAt: row.created_at as string,
     cancelRequestedAt: (row.cancel_requested_at as string | null) ?? null,
@@ -99,7 +130,11 @@ function mapRow(row: Record<string, unknown>): ShiftSwap {
   };
 }
 
-export async function fetchSwaps(limit = 100): Promise<ShiftSwap[]> {
+function isMissingColumnError(error: { code?: string; message?: string } | null): boolean {
+  return error?.code === 'PGRST204' || /could not find the .* column/i.test(error?.message ?? '');
+}
+
+async function fetchSwapsRaw(limit = 500): Promise<ShiftSwap[]> {
   if (!isSupabaseConfigured()) {
     return listLocalSwaps(limit);
   }
@@ -121,8 +156,109 @@ export async function fetchSwaps(limit = 100): Promise<ShiftSwap[]> {
   return listLocalSwaps(limit);
 }
 
-function isMissingColumnError(error: { code?: string; message?: string } | null): boolean {
-  return error?.code === 'PGRST204' || /could not find the .* column/i.test(error?.message ?? '');
+/** Pazar ilanı başına tek kayıt bırak; fazlaları sil. */
+export async function cleanupDuplicateMarketSwaps(): Promise<number> {
+  const swaps = await fetchSwapsRaw(2000);
+  const byListing = new Map<string, ShiftSwap[]>();
+
+  for (const swap of swaps) {
+    if (!isMarketSwap(swap)) continue;
+    const listingId = marketListingIdOfSwap(swap);
+    if (!listingId) continue;
+    const group = byListing.get(listingId) ?? [];
+    group.push(swap);
+    byListing.set(listingId, group);
+  }
+
+  let deleted = 0;
+  for (const group of byListing.values()) {
+    if (group.length <= 1) continue;
+    group.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const [keep, ...dupes] = group;
+    // En eskide market_listing_id boşsa note'tan geri yaz
+    if (keep && !keep.marketListingId) {
+      const listingId = marketListingIdOfSwap(keep);
+      if (listingId && isSupabaseConfigured()) {
+        try {
+          const supabase = getServiceClient();
+          await supabase
+            .from('shift_swaps')
+            .update({ market_listing_id: listingId, source: 'market' })
+            .eq('id', keep.id);
+        } catch {
+          /* kolon yoksa geç */
+        }
+      }
+    }
+    for (const dup of dupes) {
+      try {
+        await deleteSwap(dup.id);
+        deleted += 1;
+      } catch (err) {
+        console.error('Mükerrer pazar değişimi silinemedi:', dup.id, err);
+      }
+    }
+  }
+  return deleted;
+}
+
+/**
+ * Satılmış pazar ilanlarından değişim kaydı eksik olanları tamamlar.
+ * Önce toplu kontrol — her istekte yeni kopya üretmez.
+ */
+export async function syncMissingMarketSaleSwaps(): Promise<number> {
+  try {
+    const { fetchListings } = await import('./market-server');
+    const listings = await fetchListings(150);
+    const sold = listings.filter(
+      (listing) => listing.status === 'sold' && Boolean(listing.soldToName?.trim())
+    );
+    if (sold.length === 0) return 0;
+
+    const existing = await fetchSwapsRaw(2000);
+    const existingIds = new Set(
+      existing
+        .filter((s) => isMarketSwap(s))
+        .map((s) => marketListingIdOfSwap(s))
+        .filter((id): id is string => Boolean(id))
+    );
+
+    let created = 0;
+    for (const listing of sold) {
+      if (existingIds.has(listing.id)) continue;
+      const swap = await recordMarketSaleAsSwap(listing);
+      if (swap) {
+        existingIds.add(listing.id);
+        created += 1;
+      }
+    }
+    return created;
+  } catch (err) {
+    console.error('Pazar satışları değişim senkronu başarısız:', err);
+    return 0;
+  }
+}
+
+/** Çizelge uygulaması için ham liste (senkron/cleanup yok — yan etki olmasın). */
+export async function fetchSwapsForSchedule(limit = 500): Promise<ShiftSwap[]> {
+  try {
+    await syncMissingMarketSaleSwaps();
+  } catch (err) {
+    console.error('Eksik pazar değişimi senkronu başarısız:', err);
+  }
+  return dedupeSwaps(await fetchSwapsRaw(Math.max(limit, 500)));
+}
+
+/** Değişim sayfası: mükerrerleri temizle, eksik pazar kaydını tamamla, tekilleştir. */
+export async function fetchSwaps(limit = 100): Promise<ShiftSwap[]> {
+  try {
+    await cleanupDuplicateMarketSwaps();
+  } catch (err) {
+    console.error('Mükerrer değişim temizliği başarısız:', err);
+  }
+  await syncMissingMarketSaleSwaps();
+  const swaps = dedupeSwaps(await fetchSwapsRaw(Math.max(limit, 500)));
+  return swaps.slice(0, limit);
 }
 
 function legacyInsertRow(payload: {
@@ -154,6 +290,7 @@ function fullInsertRow(payload: {
   partnerSlot: string | null;
   requesterShifts: SwapShiftItem[];
   partnerShifts: SwapShiftItem[];
+  vacatedShifts?: SwapShiftItem[];
   note: string | null;
   source?: ShiftSwapSource;
   marketListingId?: string | null;
@@ -163,6 +300,7 @@ function fullInsertRow(payload: {
     ...legacyInsertRow(payload),
     requester_shifts: payload.requesterShifts,
     partner_shifts: payload.partnerShifts,
+    vacated_shifts: payload.vacatedShifts ?? [],
     source: payload.source ?? 'swap',
     market_listing_id: payload.marketListingId ?? null,
     sold_price: payload.soldPrice ?? null,
@@ -174,10 +312,23 @@ function canUseLocalFallback(): boolean {
 }
 
 export async function createSwap(input: CreateShiftSwapInput): Promise<ShiftSwap> {
-  const { requesterShifts, partnerShifts, oneWay } = normalizeCreateSwapInput(input);
+  const { requesterShifts, partnerShifts, vacatedShifts, oneWay, transferMode } =
+    normalizeCreateSwapInput(input);
   const legacy = legacyFromShifts(requesterShifts, partnerShifts);
   const source: ShiftSwapSource =
     input.source === 'market' || Boolean(input.marketListingId) ? 'market' : 'swap';
+
+  if (transferMode === 'take' && partnerShifts.length === 0) {
+    throw new Error('En az bir alınacak vardiya seçin');
+  }
+  if (transferMode === 'give' && requesterShifts.length === 0) {
+    throw new Error('En az bir verilecek vardiya seçin');
+  }
+  if (transferMode === 'swap' && (partnerShifts.length === 0 || requesterShifts.length === 0)) {
+    throw new Error('Alınacak ve verilecek vardiyaları seçin');
+  }
+
+  const noteWithVacate = attachVacatedShiftsToNote(input.note?.trim() ?? null, vacatedShifts);
 
   const payload = {
     requesterName: input.requesterName.trim(),
@@ -188,15 +339,16 @@ export async function createSwap(input: CreateShiftSwapInput): Promise<ShiftSwap
     partnerSlot: legacy.partnerSlot,
     requesterShifts,
     partnerShifts,
-    note: input.note?.trim() ?? null,
+    vacatedShifts,
+    note: noteWithVacate,
     oneWay,
     source,
     marketListingId: input.marketListingId?.trim() || null,
     soldPrice: input.soldPrice ?? null,
   };
 
-  if (!payload.partnerDate) {
-    throw new Error('Alınacak vardiya tarihi gerekli');
+  if (!payload.partnerDate && !payload.requesterDate) {
+    throw new Error('Vardiya tarihi gerekli');
   }
 
   if (payload.marketListingId) {
@@ -216,15 +368,29 @@ export async function createSwap(input: CreateShiftSwapInput): Promise<ShiftSwap
   let { data, error } = await supabase.from('shift_swaps').insert(fullRow).select('*').single();
 
   if (error && isMissingColumnError(error)) {
-    // source / market kolonları yoksa çoklu vardiya satırı ile dene
-    const withoutMarket = {
+    // Eksik kolonlarda bile market_listing_id yazmayı dene (mükerrer engeli)
+    const withListing = {
       ...legacyInsertRow(payload),
       requester_shifts: payload.requesterShifts,
       partner_shifts: payload.partnerShifts,
+      ...(payload.marketListingId
+        ? { market_listing_id: payload.marketListingId, source: payload.source }
+        : {}),
     };
-    const retry = await supabase.from('shift_swaps').insert(withoutMarket).select('*').single();
+    const retry = await supabase.from('shift_swaps').insert(withListing).select('*').single();
     data = retry.data;
     error = retry.error;
+
+    if (error && isMissingColumnError(error) && payload.marketListingId) {
+      const withoutMarket = {
+        ...legacyInsertRow(payload),
+        requester_shifts: payload.requesterShifts,
+        partner_shifts: payload.partnerShifts,
+      };
+      const retry2 = await supabase.from('shift_swaps').insert(withoutMarket).select('*').single();
+      data = retry2.data;
+      error = retry2.error;
+    }
 
     if (error && isMissingColumnError(error)) {
       const multi =
@@ -291,11 +457,18 @@ export async function findSwapByMarketListingId(listingId: string): Promise<Shif
     return findLocalSwapByMarketListingId(listingId);
   }
 
+  const matchInList = (swaps: ShiftSwap[]) =>
+    swaps.find(
+      (s) =>
+        s.marketListingId === listingId || parseMarketListingIdFromNote(s.note) === listingId
+    ) ?? null;
+
   const supabase = getServiceClient();
   const { data, error } = await supabase
     .from('shift_swaps')
     .select('*')
     .eq('market_listing_id', listingId)
+    .limit(1)
     .maybeSingle();
 
   if (!error && data) return mapRow(data);
@@ -304,10 +477,10 @@ export async function findSwapByMarketListingId(listingId: string): Promise<Shif
     return findLocalSwapByMarketListingId(listingId);
   }
 
-  // Kolon yoksa note içinden ara
-  if (error && isMissingColumnError(error)) {
-    const swaps = await fetchSwaps(200);
-    return swaps.find((s) => s.marketListingId === listingId) ?? null;
+  // Kolon yoksa veya eski kayıtlarda market_listing_id boşsa note / source ile bul
+  if (!error || (error && isMissingColumnError(error))) {
+    const found = matchInList(await fetchSwapsRaw(2000));
+    if (found) return found;
   }
 
   if (canUseLocalFallback()) return findLocalSwapByMarketListingId(listingId);

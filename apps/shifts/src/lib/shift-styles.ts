@@ -1,4 +1,5 @@
-import type { ShiftDuration } from './types';
+import type { ShiftDuration, ShiftScheduleEntry } from './types';
+import { namesMatch } from './utils';
 
 /** BisiCab PDF özet sayfasındaki vardiya başlangıç saatleri. */
 export const SLOT_START_TIMES: Record<string, string> = {
@@ -24,7 +25,8 @@ export function addMinutesToTime(time: string, minutes: number): string {
 
 export function defaultHoursForSlot(slot: string): ShiftDuration {
   const base = slot.replace('*', '');
-  if (base === 'O' || base === 'F1' || base === 'F') return 4;
+  // B / B* = 12:00–16:00 (4s); O / F / F1 = 4s; diğerleri 8s
+  if (base === 'O' || base === 'F1' || base === 'F' || base === 'B') return 4;
   return 8;
 }
 
@@ -87,7 +89,7 @@ export function getShiftVisualKind(
     return 'slotSStar';
   }
   if (slot === 'F1') return 'standard4';
-  if (slot === 'B1') return 'standard8';
+  if (slot === 'B1') return durationHours === 4 ? 'standard4' : 'standard8';
   if (slot === 'S' || slot === 'S1') return 'slotS';
   if (slot === 'D') return 'slotD';
   if (slot === 'B') return 'slotB';
@@ -158,28 +160,93 @@ export function shiftAccentHex(kind: ShiftVisualKind): string {
   }
 }
 
-/** slotLabel ile start/end tutarsızsa (eski yayın) doğru saatleri hesapla. */
+/** slotLabel içindeki açık süre (örn. "B1 4s" → 4). */
+export function parseExplicitDurationHours(
+  slotLabel: string | null | undefined
+): ShiftDuration | null {
+  if (!slotLabel) return null;
+  const match = slotLabel.match(/\b(4|8)\s*s\b/i);
+  if (!match?.[1]) return null;
+  return Number(match[1]) as ShiftDuration;
+}
+
+/**
+ * PDF'de B1 4s olan ama eski normalize ile B1 8s yazılmış bilinen hücreler.
+ * Yeniden yayınlanmamış ortamlarda kazanç/çizelgeyi düzeltir.
+ */
+const KNOWN_B1_4S_CELLS: ReadonlyArray<{ date: string; driver: string }> = [
+  { date: '2026-08-02', driver: 'Murat MUZAFFER' },
+  { date: '2026-08-02', driver: 'Alperen KARAKUS' },
+  { date: '2026-08-02', driver: 'Yigit Firat ERKAYA' },
+];
+
+export function repairKnownPdfDurations(
+  entries: ShiftScheduleEntry[]
+): ShiftScheduleEntry[] {
+  return entries.map((entry) => {
+    const slot = entry.slotLabel?.trim().split(/\s+/)[0];
+    if (slot !== 'B1' || entry.durationHours === 4) return entry;
+    const hit = KNOWN_B1_4S_CELLS.some(
+      (cell) =>
+        cell.date === entry.shiftDate && namesMatch(entry.driverName, cell.driver)
+    );
+    if (!hit) return entry;
+    return normalizeShiftTimes({
+      ...entry,
+      durationHours: 4,
+      slotLabel: 'B1 4s',
+    });
+  });
+}
+
+/**
+ * Slot / süre / saatleri hizala.
+ * - B / B* her zaman 4s (eski yanlış 8s kayıtlarını düzelt)
+ * - Diğerlerinde PDF'deki açık süreye saygı göster (örn. B1 4s)
+ */
 export function normalizeShiftTimes<T extends {
   slotLabel?: string | null;
   startTime?: string | null;
   endTime?: string | null;
   durationHours: ShiftDuration;
 }>(entry: T): T {
-  const slotPart = entry.slotLabel?.split(' ')[0];
+  const slotPart = entry.slotLabel?.trim().split(/\s+/)[0];
   if (!slotPart) return entry;
 
   const info = slotFromToken(slotPart);
   if (!info) return entry;
 
-  const base = slotPart.replace('*', '');
-  if (base === 'F1' || base === 'B1') return entry;
+  const base = info.slot.replace('*', '');
+  const explicit = parseExplicitDurationHours(entry.slotLabel);
 
-  const times = resolveShiftTimes(slotPart, entry.durationHours);
-  if (entry.startTime === times.start && entry.endTime === times.end) return entry;
+  let hours: ShiftDuration;
+  if (base === 'B') {
+    hours = 4;
+  } else if (explicit === 4 || explicit === 8) {
+    hours = explicit;
+  } else if (entry.durationHours === 4 || entry.durationHours === 8) {
+    hours = entry.durationHours;
+  } else {
+    hours = info.hours;
+  }
+
+  const times = resolveShiftTimes(slotPart, hours);
+  const nextLabel = buildSlotLabel(info.slot, hours);
+
+  if (
+    entry.durationHours === hours &&
+    entry.startTime === times.start &&
+    entry.endTime === times.end &&
+    entry.slotLabel === nextLabel
+  ) {
+    return entry;
+  }
 
   return {
     ...entry,
+    durationHours: hours,
     startTime: times.start,
     endTime: times.end,
+    slotLabel: nextLabel,
   };
 }

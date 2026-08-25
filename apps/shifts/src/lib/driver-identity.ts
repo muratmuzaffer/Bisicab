@@ -1,5 +1,7 @@
+/** İstemci tarafında görünen sürücü adı (auth sonrası senkron). */
 export const DRIVER_NAME_KEY = 'bisicab-shift-name';
-export const DRIVER_SESSION_KEY = 'bisicab-driver-session';
+export const DRIVER_PHONE_KEY = 'bisicab-shift-phone';
+export const DRIVER_REMEMBER_KEY = 'bisicab-shift-remember';
 
 export function readStoredDriverName(): string {
   if (typeof window === 'undefined') return '';
@@ -15,16 +17,39 @@ export function writeStoredDriverName(name: string): void {
   localStorage.setItem(DRIVER_NAME_KEY, trimmed);
 }
 
-/** Bu tarayıcı oturumunda karşılama tamamlandı mı? */
-export function hasCompletedDriverSession(): boolean {
-  if (typeof window === 'undefined') return false;
-  return sessionStorage.getItem(DRIVER_SESSION_KEY) === '1';
+export function clearStoredDriverName(): void {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem(DRIVER_NAME_KEY);
 }
 
-export function markDriverSessionComplete(): void {
-  sessionStorage.setItem(DRIVER_SESSION_KEY, '1');
+export function readStoredDriverPhone(): string {
+  if (typeof window === 'undefined') return '';
+  return localStorage.getItem(DRIVER_PHONE_KEY)?.trim() ?? '';
 }
 
-export function clearDriverSession(): void {
-  sessionStorage.removeItem(DRIVER_SESSION_KEY);
+export function writeStoredDriverPhone(phone: string): void {
+  if (typeof window === 'undefined') return;
+  const trimmed = phone.trim();
+  if (!trimmed) {
+    localStorage.removeItem(DRIVER_PHONE_KEY);
+    return;
+  }
+  localStorage.setItem(DRIVER_PHONE_KEY, trimmed);
+}
+
+export function clearStoredDriverPhone(): void {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem(DRIVER_PHONE_KEY);
+}
+
+export function readRememberPreference(): boolean {
+  if (typeof window === 'undefined') return true;
+  const raw = localStorage.getItem(DRIVER_REMEMBER_KEY);
+  if (raw === null) return true;
+  return raw !== '0';
+}
+
+export function writeRememberPreference(remember: boolean): void {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(DRIVER_REMEMBER_KEY, remember ? '1' : '0');
 }

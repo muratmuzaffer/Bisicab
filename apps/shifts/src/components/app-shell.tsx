@@ -30,13 +30,14 @@ export function AppShell({
     '5xl': 'max-w-5xl',
     '6xl': 'max-w-6xl',
   }[maxWidth];
+  const navCount = APP_NAV_ITEMS.length;
 
   return (
     <div className="flex min-h-screen flex-col bg-mesh pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
       <header className="sticky top-0 z-40 border-b border-white/10 bg-surface/95 backdrop-blur-xl">
         <div className={cn('mx-auto px-4 sm:px-6', widthClass)}>
-          <div className="py-3 sm:py-4">
-            <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-col gap-3 py-3 sm:py-4">
+            <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <h1 className="truncate text-base font-bold tracking-tight text-white sm:text-xl">
                   {title}
@@ -44,23 +45,29 @@ export function AppShell({
                 {subtitle && (
                   <p className="mt-0.5 truncate text-[11px] text-white/55 sm:text-sm">{subtitle}</p>
                 )}
-                {identity?.name && (
-                  <button
-                    type="button"
-                    onClick={identity.reopenWelcome}
-                    className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-brand transition hover:bg-white/15"
-                    title="İsmi değiştir"
-                  >
-                    <UserRound className="h-3 w-3 shrink-0" />
-                    <span className="truncate">{identity.name}</span>
-                    <span className="text-white/45">· değiştir</span>
-                  </button>
-                )}
               </div>
 
-              <nav
-                className="hidden shrink-0 items-center gap-1.5 md:flex"
-                aria-label="Ana menü"
+              {identity?.name && (
+                <button
+                  type="button"
+                  onClick={identity.reopenWelcome}
+                  className="inline-flex max-w-[46%] shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-brand transition hover:bg-white/15 sm:max-w-xs"
+                  title="Çıkış yap"
+                >
+                  <UserRound className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{identity.name}</span>
+                  <span className="hidden text-white/45 sm:inline">· çıkış</span>
+                </button>
+              )}
+            </div>
+
+            <nav
+              className="hidden md:block"
+              aria-label="Ana menü"
+            >
+              <div
+                className="grid gap-1.5"
+                style={{ gridTemplateColumns: `repeat(${navCount}, minmax(0, 1fr))` }}
               >
                 {APP_NAV_ITEMS.map((item) => {
                   const active = isNavActive(pathname, item.href);
@@ -70,22 +77,22 @@ export function AppShell({
                       key={item.href}
                       href={item.href}
                       className={cn(
-                        'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition',
+                        'flex min-h-[2.75rem] items-center justify-center gap-2 rounded-xl px-2 py-2 text-sm font-semibold transition',
                         active
                           ? 'bg-brand text-brand-dark shadow-glow'
                           : 'text-white/75 hover:bg-white/10 hover:text-white'
                       )}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
-                      {item.label}
+                      <span className="truncate">{item.label}</span>
                     </Link>
                   );
                 })}
-              </nav>
-            </div>
+              </div>
+            </nav>
 
             {actions && (
-              <div className="mt-3 flex justify-center sm:mt-4 md:justify-end">{actions}</div>
+              <div className="flex justify-center md:justify-end">{actions}</div>
             )}
           </div>
         </div>
@@ -105,7 +112,10 @@ export function AppShell({
         className="fixed inset-x-0 bottom-0 z-50 border-t border-border/70 bg-white/95 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-8px_32px_rgba(10,15,12,0.08)] backdrop-blur-md md:hidden"
         aria-label="Mobil menü"
       >
-        <div className="mx-auto grid max-w-lg grid-cols-4 gap-1.5 px-3 py-2">
+        <div
+          className="mx-auto grid max-w-lg gap-1 px-2 py-2"
+          style={{ gridTemplateColumns: `repeat(${navCount}, minmax(0, 1fr))` }}
+        >
           {APP_NAV_ITEMS.map((item) => {
             const active = isNavActive(pathname, item.href);
             const Icon = item.icon;
@@ -114,7 +124,7 @@ export function AppShell({
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  'flex min-h-[3.5rem] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 transition active:scale-[0.97]',
+                  'flex min-h-[3.5rem] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 transition active:scale-[0.97]',
                   active
                     ? 'bg-brand text-brand-dark shadow-glow'
                     : 'text-muted-foreground hover:bg-canvas active:bg-muted'
@@ -123,7 +133,7 @@ export function AppShell({
                 <Icon className="h-5 w-5 shrink-0" strokeWidth={active ? 2.5 : 2} />
                 <span
                   className={cn(
-                    'max-w-full truncate text-[10px] font-bold leading-tight sm:text-[11px]',
+                    'max-w-full truncate text-center text-[10px] font-bold leading-tight',
                     active ? 'text-brand-dark' : 'text-muted-foreground'
                   )}
                 >

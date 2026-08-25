@@ -24,6 +24,7 @@ import type { ShiftScheduleEntry, ShiftSwap } from '@/lib/types';
 import { getShiftVisualKind, shiftAccentHex, shiftKindShortLabel } from '@/lib/shift-styles';
 import {
   canGiveShiftOnDate,
+  dedupeSwaps,
   entryToSwapItem,
   filterPartnerShiftsNonConflicting,
   formatHoursTotal,
@@ -33,6 +34,9 @@ import {
   shiftsForDriver,
   totalSwapHours,
   validateGiveShifts,
+  stripVacatedMarkerFromNote,
+  resolveVacatedShifts,
+  type SwapTransferMode,
 } from '@/lib/swap-utils';
 import { cn, formatDateTr, formatMonthYear, formatTime, namesMatch } from '@/lib/utils';
 
@@ -46,11 +50,11 @@ interface SwapClientProps {
 
 export function SwapClient({ driverNames, entries: initialEntries, initialSwaps, year, month }: SwapClientProps) {
   const { name: requesterName } = useDriverIdentity();
-  const [swaps, setSwaps] = useState(initialSwaps);
+  const [swaps, setSwaps] = useState(() => dedupeSwaps(initialSwaps));
   const [entries, setEntries] = useState(initialEntries);
   const [partnerName, setPartnerName] = useState('');
   const [hideConflicts, setHideConflicts] = useState(true);
-  const [oneWay, setOneWay] = useState(false);
+  const [transferMode, setTransferMode] = useState<SwapTransferMode>('swap');
   const [selectedPartnerIds, setSelectedPartnerIds] = useState<Set<string>>(new Set());
   const [selectedRequesterIds, setSelectedRequesterIds] = useState<Set<string>>(new Set());
   const [note, setNote] = useState('');
@@ -59,12 +63,27 @@ export function SwapClient({ driverNames, entries: initialEntries, initialSwaps,
   const [cancelErrorById, setCancelErrorById] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const isTake = transferMode === 'take';
+  const isGive = transferMode === 'give';
+  const isOneWayMode = transferMode !== 'swap';
 
   const refreshSchedule = async () => {
-    const res = await fetch(`/api/schedule?year=${year}&month=${month}`);
+    const res = await fetch(`/api/schedule?year=${year}&month=${month}`, { cache: 'no-store' });
     const json = await res.json();
     if (json.data?.entries) setEntries(json.data.entries);
   };
+
+  const refreshSwaps = async () => {
+    const res = await fetch('/api/swaps', { cache: 'no-store' });
+    const json = await res.json();
+    if (Array.isArray(json.swaps)) setSwaps(dedupeSwaps(json.swaps));
+  };
+
+  // Mükerrer pazar kayıtlarını sunucuda temizlet, gerçek geçmişi göster
+  useEffect(() => {
+    void refreshSwaps();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const myShifts = useMemo(
     () => (requesterName ? shiftsForDriver(entries, requesterName) : []),
@@ -86,10 +105,12 @@ export function SwapClient({ driverNames, entries: initialEntries, initialSwaps,
     [entries, partnerName]
   );
 
-  const visiblePartnerShifts = useMemo(
-    () => filterPartnerShiftsNonConflicting(partnerShiftsAll, myDates, hideConflicts),
-    [partnerShiftsAll, myDates, hideConflicts]
-  );
+  const visiblePartnerShifts = useMemo(() => {
+    // Karşılıksız alımda aynı gün (ör. kendi 4s + partner 8s) özellikle istenebilir;
+    // o günkü vardiya boşaltılır.
+    if (isTake) return partnerShiftsAll;
+    return filterPartnerShiftsNonConflicting(partnerShiftsAll, myDates, hideConflicts);
+  }, [isTake, partnerShiftsAll, myDates, hideConflicts]);
 
   const giveableMyShifts = myShifts;
 
@@ -99,14 +120,23 @@ export function SwapClient({ driverNames, entries: initialEntries, initialSwaps,
   const giveHours = totalSwapHours(selectedRequesterShifts.map(entryToSwapItem));
   const takeHours = totalSwapHours(selectedPartnerShifts.map(entryToSwapItem));
 
+  const sameDayVacateShifts = useMemo(() => {
+    if (!isTake || selectedPartnerShifts.length === 0) return [];
+    const takeDates = new Set(selectedPartnerShifts.map((s) => s.shiftDate));
+    return myShifts.filter((s) => takeDates.has(s.shiftDate));
+  }, [isTake, selectedPartnerShifts, myShifts]);
+
+  const vacatedHours = totalSwapHours(sameDayVacateShifts.map(entryToSwapItem));
+
   useEffect(() => {
     setSelectedPartnerIds(new Set());
     setSelectedRequesterIds(new Set());
-  }, [partnerName, requesterName, hideConflicts, oneWay]);
+  }, [partnerName, requesterName, hideConflicts, transferMode]);
 
   useEffect(() => {
-    if (oneWay) setSelectedRequesterIds(new Set());
-  }, [oneWay]);
+    if (isTake) setSelectedRequesterIds(new Set());
+    if (isGive) setSelectedPartnerIds(new Set());
+  }, [isTake, isGive]);
 
   const togglePartner = (id: string) => {
     setSelectedPartnerIds((prev) => {
@@ -128,23 +158,26 @@ export function SwapClient({ driverNames, entries: initialEntries, initialSwaps,
 
   const giveValidationError = useMemo(
     () =>
-      oneWay || selectedRequesterShifts.length === 0
+      isTake || selectedRequesterShifts.length === 0
         ? null
         : validateGiveShifts(selectedRequesterShifts, selectedPartnerShifts, partnerDates),
-    [oneWay, selectedRequesterShifts, selectedPartnerShifts, partnerDates]
+    [isTake, selectedRequesterShifts, selectedPartnerShifts, partnerDates]
   );
 
   const canSubmit =
-    requesterName.trim() &&
-    partnerName.trim() &&
-    selectedPartnerShifts.length > 0 &&
-    (oneWay || selectedRequesterShifts.length > 0) &&
+    Boolean(requesterName.trim()) &&
+    Boolean(partnerName.trim()) &&
     !giveValidationError &&
-    !namesMatch(requesterName, partnerName);
+    !namesMatch(requesterName, partnerName) &&
+    (transferMode === 'take'
+      ? selectedPartnerShifts.length > 0
+      : transferMode === 'give'
+        ? selectedRequesterShifts.length > 0
+        : selectedPartnerShifts.length > 0 && selectedRequesterShifts.length > 0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canSubmit || selectedPartnerShifts.length === 0) return;
+    if (!canSubmit) return;
 
     setLoading(true);
     setError('');
@@ -157,12 +190,12 @@ export function SwapClient({ driverNames, entries: initialEntries, initialSwaps,
         body: JSON.stringify({
           requesterName,
           partnerName,
-          requesterShifts: oneWay
-            ? []
-            : selectedRequesterShifts.map(entryToSwapItem),
-          partnerShifts: selectedPartnerShifts.map(entryToSwapItem),
+          requesterShifts: isTake ? [] : selectedRequesterShifts.map(entryToSwapItem),
+          partnerShifts: isGive ? [] : selectedPartnerShifts.map(entryToSwapItem),
+          vacatedShifts: isTake ? sameDayVacateShifts.map(entryToSwapItem) : [],
           note: note || undefined,
-          oneWay,
+          transferMode,
+          oneWay: isOneWayMode,
         }),
       });
       const text = await res.text();
@@ -171,9 +204,17 @@ export function SwapClient({ driverNames, entries: initialEntries, initialSwaps,
       const swap = json.swap;
       if (!swap) throw new Error('Sunucudan geçersiz yanıt alındı');
 
-      setSwaps((prev) => [swap, ...prev]);
-      await refreshSchedule();
-      setMessage(oneWay ? 'Karşılıksız vardiya alımı kaydedildi!' : 'Vardiya değişimi kaydedildi!');
+      setSwaps((prev) => dedupeSwaps([swap, ...prev]));
+      await Promise.all([refreshSchedule(), refreshSwaps()]);
+      setMessage(
+        transferMode === 'take'
+          ? sameDayVacateShifts.length > 0
+            ? 'Karşılıksız alım kaydedildi — aynı gün kendi vardiyanız boşaltıldı, aldığınız vardiya sizin.'
+            : 'Karşılıksız vardiya alımı kaydedildi!'
+          : transferMode === 'give'
+            ? 'Karşılıksız vardiya verme kaydedildi!'
+            : 'Vardiya değişimi kaydedildi!'
+      );
       setSelectedPartnerIds(new Set());
       setSelectedRequesterIds(new Set());
       setNote('');
@@ -297,67 +338,124 @@ export function SwapClient({ driverNames, entries: initialEntries, initialSwaps,
 
               {requesterName && partnerName && (
                 <>
-                  <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border/60 bg-canvas/50 px-4 py-3 transition hover:bg-muted/40">
-                    <input
-                      type="checkbox"
-                      checked={hideConflicts}
-                      onChange={(e) => setHideConflicts(e.target.checked)}
-                      className="mt-1 h-4 w-4 rounded border-border accent-brand-dark"
-                    />
-                    <div>
-                      <span className="flex items-center gap-2 text-sm font-semibold">
-                        <Filter className="h-4 w-4 text-muted-foreground" />
-                        Sadece benim vardiyalarımla çakışmayanları göster
-                      </span>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        Partnerin, sizin zaten vardiyalı olduğunuz günlerdeki kayıtları gizlenir.
-                      </p>
-                    </div>
-                  </label>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    {(
+                      [
+                        {
+                          mode: 'swap' as const,
+                          title: 'Karşılıklı',
+                          desc: 'Al ve ver',
+                          icon: <ArrowLeftRight className="h-4 w-4" />,
+                        },
+                        {
+                          mode: 'take' as const,
+                          title: 'Karşılıksız al',
+                          desc: 'Sadece al',
+                          icon: <Gift className="h-4 w-4" />,
+                        },
+                        {
+                          mode: 'give' as const,
+                          title: 'Karşılıksız ver',
+                          desc: 'Sadece ver',
+                          icon: <ArrowRight className="h-4 w-4" />,
+                        },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.mode}
+                        type="button"
+                        onClick={() => setTransferMode(opt.mode)}
+                        className={cn(
+                          'rounded-xl border px-3 py-3 text-left transition',
+                          transferMode === opt.mode
+                            ? 'border-brand bg-brand/10 shadow-sm'
+                            : 'border-border/60 bg-canvas/40 hover:border-brand/30 hover:bg-muted/30'
+                        )}
+                      >
+                        <span className="flex items-center gap-2 text-sm font-semibold">
+                          {opt.icon}
+                          {opt.title}
+                        </span>
+                        <p className="mt-0.5 text-xs text-muted-foreground">{opt.desc}</p>
+                      </button>
+                    ))}
+                  </div>
 
-                  <MultiShiftPicker
-                    title={`${partnerName} — almak istediğim vardiya(lar)`}
-                    subtitle={
-                      selectedPartnerShifts.length > 0
-                        ? `Seçili: ${formatHoursTotal(takeHours)}`
-                        : `${visiblePartnerShifts.length} uygun vardiya`
-                    }
-                    shifts={visiblePartnerShifts}
-                    selectedIds={selectedPartnerIds}
-                    onToggle={togglePartner}
-                    multi
-                    emptyMessage={
-                      hideConflicts
-                        ? 'Çakışmayan vardiya bulunamadı. Filtreyi kapatmayı deneyin.'
-                        : 'Bu ay için vardiya kaydı yok.'
-                    }
-                  />
-
-                  <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-brand/20 bg-brand/5 px-4 py-3 transition hover:bg-brand/10">
-                    <input
-                      type="checkbox"
-                      checked={oneWay}
-                      onChange={(e) => setOneWay(e.target.checked)}
-                      className="mt-1 h-4 w-4 rounded border-border accent-brand-dark"
-                    />
-                    <div>
-                      <span className="flex items-center gap-2 text-sm font-semibold">
-                        <Gift className="h-4 w-4 text-brand-dark" />
-                        Karşılıksız vardiya al (vermeden)
-                      </span>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        Partnerin vardiyasını alırsınız; karşılığında vardiya vermezsiniz.
-                      </p>
-                    </div>
-                  </label>
-
-                  {!oneWay && (
-                    <>
-                      <div className="flex items-center justify-center py-1">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand/20">
-                          <ArrowDown className="h-4 w-4 text-brand-dark" />
-                        </div>
+                  {!isGive && !isTake && (
+                    <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border/60 bg-canvas/50 px-4 py-3 transition hover:bg-muted/40">
+                      <input
+                        type="checkbox"
+                        checked={hideConflicts}
+                        onChange={(e) => setHideConflicts(e.target.checked)}
+                        className="mt-1 h-4 w-4 rounded border-border accent-brand-dark"
+                      />
+                      <div>
+                        <span className="flex items-center gap-2 text-sm font-semibold">
+                          <Filter className="h-4 w-4 text-muted-foreground" />
+                          Sadece benim vardiyalarımla çakışmayanları göster
+                        </span>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          Partnerin, sizin zaten vardiyalı olduğunuz günlerdeki kayıtları gizlenir.
+                        </p>
                       </div>
+                    </label>
+                  )}
+
+                  {isTake && (
+                    <p className="rounded-xl border border-border/50 bg-canvas/40 px-4 py-3 text-xs text-muted-foreground">
+                      Aynı günde kendi vardiyanız varsa (ör. 4s) otomatik boşaltılır; çizelgede o gün
+                      yalnızca aldığınız vardiya (ör. 8s) sizin adınıza kalır.
+                    </p>
+                  )}
+
+                  {!isGive && (
+                    <MultiShiftPicker
+                      title={`${partnerName} — almak istediğim vardiya(lar)`}
+                      subtitle={
+                        selectedPartnerShifts.length > 0
+                          ? `Seçili: ${formatHoursTotal(takeHours)}`
+                          : `${visiblePartnerShifts.length} uygun vardiya`
+                      }
+                      shifts={visiblePartnerShifts}
+                      selectedIds={selectedPartnerIds}
+                      onToggle={togglePartner}
+                      multi
+                      emptyMessage={
+                        hideConflicts
+                          ? 'Çakışmayan vardiya bulunamadı. Filtreyi kapatmayı deneyin.'
+                          : 'Bu ay için vardiya kaydı yok.'
+                      }
+                    />
+                  )}
+
+                  {isTake && sameDayVacateShifts.length > 0 && (
+                    <div className="rounded-xl border border-amber-300/80 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+                      <p className="font-semibold">
+                        Aynı gündeki kendi vardiyanız boşaltılacak ({formatHoursTotal(vacatedHours)})
+                      </p>
+                      <p className="mt-1 text-xs text-amber-900/80">
+                        O gün kimse o kısa vardiyada çalışmaz; çizelgede yalnızca aldığınız vardiya
+                        sizin adınıza kalır.
+                      </p>
+                      <ul className="mt-2 space-y-1 text-xs font-medium">
+                        {sameDayVacateShifts.map((entry) => (
+                          <li key={entry.id}>
+                            {formatDateTr(entry.shiftDate)} · {shiftSummary(entry)}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {!isTake && (
+                    <>
+                      {!isGive && (
+                        <div className="flex items-center justify-center py-1">
+                          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand/20">
+                            <ArrowDown className="h-4 w-4 text-brand-dark" />
+                          </div>
+                        </div>
+                      )}
 
                       <MultiShiftPicker
                         title={`${requesterName} — vereceğim vardiya(lar)`}
@@ -384,31 +482,70 @@ export function SwapClient({ driverNames, entries: initialEntries, initialSwaps,
                     </>
                   )}
 
-                  {selectedPartnerShifts.length > 0 && (oneWay || selectedRequesterShifts.length > 0) && (
+                  {((isTake && selectedPartnerShifts.length > 0) ||
+                    (isGive && selectedRequesterShifts.length > 0) ||
+                    (!isOneWayMode &&
+                      selectedPartnerShifts.length > 0 &&
+                      selectedRequesterShifts.length > 0)) && (
                     <div className="rounded-2xl border border-border/60 bg-canvas/40 p-4">
                       <p className="mb-3 text-xs font-bold uppercase tracking-wide text-muted-foreground">
                         Özet
                       </p>
-                      {!oneWay && giveHours > 0 && takeHours > 0 && (
+                      {!isOneWayMode && giveHours > 0 && takeHours > 0 && (
                         <HoursBalance give={giveHours} take={takeHours} className="mb-3" />
                       )}
-                      <div className={cn('grid gap-3', oneWay ? 'grid-cols-1' : 'sm:grid-cols-2')}>
-                        {!oneWay && selectedRequesterShifts.length > 0 && (
+                      <div
+                        className={cn(
+                          'grid gap-3',
+                          isOneWayMode ? 'grid-cols-1' : 'sm:grid-cols-2'
+                        )}
+                      >
+                        {selectedRequesterShifts.length > 0 && (
                           <div className="space-y-2">
-                            <p className="text-xs font-bold text-shift4-dark">Verilen · {requesterName}</p>
+                            <p className="text-xs font-bold text-shift4-dark">
+                              {isGive ? `Verilen · ${partnerName}'e` : `Verilen · ${requesterName}`}
+                            </p>
                             {selectedRequesterShifts.map((entry) => (
-                              <SummaryCard key={entry.id} entry={entry} name={requesterName} role="verilen" compact />
+                              <SummaryCard
+                                key={entry.id}
+                                entry={entry}
+                                name={requesterName}
+                                role="verilen"
+                                compact
+                              />
                             ))}
                           </div>
                         )}
-                        <div className="space-y-2">
-                          <p className="text-xs font-bold text-shift8-dark">
-                            Alınan · {partnerName}
-                          </p>
-                          {selectedPartnerShifts.map((entry) => (
-                            <SummaryCard key={entry.id} entry={entry} name={partnerName} role="alınan" compact />
-                          ))}
-                        </div>
+                        {selectedPartnerShifts.length > 0 && (
+                          <div className="space-y-2">
+                            <p className="text-xs font-bold text-shift8-dark">
+                              {isTake ? `${partnerName}'den alınan` : `Alınan · ${partnerName}`}
+                            </p>
+                            {selectedPartnerShifts.map((entry) => (
+                              <SummaryCard
+                                key={entry.id}
+                                entry={entry}
+                                name={partnerName}
+                                role="alınan"
+                                compact
+                              />
+                            ))}
+                          </div>
+                        )}
+                        {sameDayVacateShifts.length > 0 && (
+                          <div className="space-y-2 sm:col-span-2">
+                            <p className="text-xs font-bold text-amber-800">Boşaltılan · {requesterName}</p>
+                            {sameDayVacateShifts.map((entry) => (
+                              <SummaryCard
+                                key={entry.id}
+                                entry={entry}
+                                name={requesterName}
+                                role="verilen"
+                                compact
+                              />
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}
@@ -431,7 +568,11 @@ export function SwapClient({ driverNames, entries: initialEntries, initialSwaps,
                 ) : (
                   <ArrowLeftRight className="h-5 w-5" />
                 )}
-                {oneWay ? 'Karşılıksız alımı kaydet' : 'Değişimi kaydet'}
+                {transferMode === 'take'
+                  ? 'Karşılıksız alımı kaydet'
+                  : transferMode === 'give'
+                    ? 'Karşılıksız vermeyi kaydet'
+                    : 'Değişimi kaydet'}
               </button>
             </form>
           </div>
@@ -762,11 +903,15 @@ function SwapHistoryCard({
     minute: '2-digit',
   });
   const fromMarket = isMarketSwap(swap);
-  const isOneWay = swap.requesterShifts.length === 0;
+  const isTakeOnly = swap.requesterShifts.length === 0 && swap.partnerShifts.length > 0;
+  const isGiveOnly = swap.partnerShifts.length === 0 && swap.requesterShifts.length > 0;
+  const isOneWay = isTakeOnly || isGiveOnly;
   const giveShifts = swap.requesterShifts;
   const takeShifts = swap.partnerShifts;
+  const vacatedShifts = resolveVacatedShifts(swap);
   const pendingCancel = Boolean(swap.cancelRequestedAt);
-  const noteDisplay = swap.note?.replace(/\s·\s#[0-9a-f-]{36}$/i, '') ?? null;
+  const noteDisplay =
+    stripVacatedMarkerFromNote(swap.note)?.replace(/\s·\s#[0-9a-f-]{36}$/i, '') ?? null;
   // Pazar: partner = satıcı, requester = alıcı
   const sellerName = fromMarket ? swap.partnerName : null;
   const buyerName = fromMarket ? swap.requesterName : null;
@@ -810,9 +955,17 @@ function SwapHistoryCard({
               </span>
               {isOneWay ? (
                 <span className="rounded-full bg-brand/15 px-2 py-0.5 text-[10px] font-bold text-brand-dark">
-                  Karşılıksız
+                  {isGiveOnly ? 'Karşılıksız ver' : 'Karşılıksız al'}
                 </span>
               ) : (
+                <>
+                  <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-sm font-bold shadow-sm">
+                    {swap.partnerName}
+                  </span>
+                </>
+              )}
+              {isOneWay && (
                 <>
                   <ArrowRight className="h-4 w-4 text-muted-foreground" />
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-sm font-bold shadow-sm">
@@ -869,22 +1022,34 @@ function SwapHistoryCard({
         </div>
       ) : (
         <div className={cn('grid gap-3', isOneWay ? 'grid-cols-1' : 'sm:grid-cols-2')}>
-          {!isOneWay && giveShifts.length > 0 && (
+          {giveShifts.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs font-bold uppercase text-shift4-dark/70">Verilen</p>
+              <p className="text-xs font-bold uppercase text-shift4-dark/70">
+                {isGiveOnly ? `${swap.partnerName}'e verilen` : 'Verilen'}
+              </p>
               {giveShifts.map((item, i) => (
                 <HistoryShiftBlock key={`g-${i}`} item={item} variant="give" />
               ))}
             </div>
           )}
-          <div className="space-y-2">
-            <p className="text-xs font-bold uppercase text-shift8-dark/70">
-              {isOneWay ? `${swap.partnerName}'den alınan` : 'Alınan'}
-            </p>
-            {takeShifts.map((item, i) => (
-              <HistoryShiftBlock key={`t-${i}`} item={item} variant="take" />
-            ))}
-          </div>
+          {takeShifts.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs font-bold uppercase text-shift8-dark/70">
+                {isTakeOnly ? `${swap.partnerName}'den alınan` : 'Alınan'}
+              </p>
+              {takeShifts.map((item, i) => (
+                <HistoryShiftBlock key={`t-${i}`} item={item} variant="take" />
+              ))}
+            </div>
+          )}
+          {vacatedShifts.length > 0 && (
+            <div className="space-y-2 sm:col-span-2">
+              <p className="text-xs font-bold uppercase text-amber-800/80">Boşaltılan</p>
+              {vacatedShifts.map((item, i) => (
+                <HistoryShiftBlock key={`v-${i}`} item={item} variant="give" />
+              ))}
+            </div>
+          )}
         </div>
       )}
 

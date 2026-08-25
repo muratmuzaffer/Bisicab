@@ -11,7 +11,7 @@ export function isMarketSwap(swap: Pick<ShiftSwap, 'source' | 'marketListingId' 
   return (
     swap.source === 'market' ||
     Boolean(swap.marketListingId) ||
-    Boolean(swap.note?.startsWith('Pazar ·'))
+    Boolean(swap.note && /^Pazar\b/i.test(swap.note))
   );
 }
 
@@ -27,8 +27,89 @@ export function marketSaleNote(price: number | null | undefined, listingId: stri
 
 export function parseMarketListingIdFromNote(note: string | null | undefined): string | null {
   if (!note) return null;
-  const match = note.match(/#([0-9a-f-]{36})\s*$/i);
+  const withoutVacate = stripVacatedMarkerFromNote(note) ?? '';
+  const match = withoutVacate.match(/#([0-9a-f-]{36})\s*$/i);
   return match?.[1] ?? null;
+}
+
+/** Not içindeki boşaltma işaretçisi: `∅vacate:[...]` veya `· ∅vacate:[...]` */
+const VACATE_NOTE_RE = /(?:\s*·\s*)?∅?vacate:(\[[\s\S]*?\])\s*$/i;
+
+export function stripVacatedMarkerFromNote(note: string | null | undefined): string | null {
+  if (!note) return null;
+  const cleaned = note.replace(VACATE_NOTE_RE, '').trim();
+  // Eski / bozuk kayıtlar için: notun herhangi bir yerinde ham vacate JSON varsa temizle
+  const cleaned2 = cleaned.replace(/(?:\s*·\s*)?∅?vacate:\[[\s\S]*?\]/gi, '').trim();
+  return cleaned2 || null;
+}
+
+export function parseVacatedShiftsFromNote(note: string | null | undefined): SwapShiftItem[] {
+  if (!note) return [];
+  const match = note.match(VACATE_NOTE_RE) ?? note.match(/∅?vacate:(\[[\s\S]*?\])/i);
+  if (!match?.[1]) return [];
+  try {
+    return parseSwapShiftsJson(JSON.parse(match[1]));
+  } catch {
+    return [];
+  }
+}
+
+export function attachVacatedShiftsToNote(
+  note: string | null | undefined,
+  vacated: SwapShiftItem[]
+): string | null {
+  const base = stripVacatedMarkerFromNote(note);
+  if (vacated.length === 0) return base;
+  const payload = JSON.stringify(
+    vacated.map((item) => ({ date: item.date, slot: item.slot, hours: item.hours }))
+  );
+  return `${base ? `${base} · ` : ''}∅vacate:${payload}`;
+}
+
+export function resolveVacatedShifts(
+  swap: Pick<ShiftSwap, 'vacatedShifts' | 'note'>
+): SwapShiftItem[] {
+  if (swap.vacatedShifts?.length) return swap.vacatedShifts;
+  return parseVacatedShiftsFromNote(swap.note);
+}
+
+export function marketListingIdOfSwap(
+  swap: Pick<ShiftSwap, 'marketListingId' | 'note'>
+): string | null {
+  return swap.marketListingId?.trim() || parseMarketListingIdFromNote(swap.note);
+}
+
+/**
+ * Pazar satışlarının mükerrer değişim kayıtlarını tekilleştirir (en eski kalır).
+ * Normal değişimler aynen korunur.
+ */
+export function dedupeSwaps(swaps: ShiftSwap[]): ShiftSwap[] {
+  const seenMarket = new Set<string>();
+  const result: ShiftSwap[] = [];
+
+  // En eski pazar kaydını tutmak için eskiden yeniye bak
+  const chronological = [...swaps].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const keepIds = new Set<string>();
+
+  for (const swap of chronological) {
+    if (!isMarketSwap(swap)) {
+      keepIds.add(swap.id);
+      continue;
+    }
+    const listingId = marketListingIdOfSwap(swap);
+    if (!listingId) {
+      keepIds.add(swap.id);
+      continue;
+    }
+    if (seenMarket.has(listingId)) continue;
+    seenMarket.add(listingId);
+    keepIds.add(swap.id);
+  }
+
+  for (const swap of swaps) {
+    if (keepIds.has(swap.id)) result.push(swap);
+  }
+  return result;
 }
 
 /** Pazar satışını değişim geçmişine yazmak için girdi (alıcı ← satıcı). */
@@ -139,25 +220,46 @@ export function formatHoursTotal(hours: number): string {
   return `${hours}s`;
 }
 
+export type SwapTransferMode = 'swap' | 'take' | 'give';
+
 export function normalizeCreateSwapInput(input: CreateShiftSwapInput): {
   requesterShifts: SwapShiftItem[];
   partnerShifts: SwapShiftItem[];
+  vacatedShifts: SwapShiftItem[];
   oneWay: boolean;
+  transferMode: SwapTransferMode;
 } {
-  const partnerShifts =
+  const partnerShiftsRaw =
     input.partnerShifts ??
     (input.partnerDate
       ? [{ date: input.partnerDate, slot: input.partnerSlot ?? '', hours: 4 as const }]
       : []);
 
-  const oneWay = Boolean(input.oneWay);
-  const requesterShifts =
+  const requesterShiftsRaw =
     input.requesterShifts ??
     (input.requesterDate
       ? [{ date: input.requesterDate, slot: input.requesterSlot ?? '', hours: 8 as const }]
       : []);
 
-  return { requesterShifts: oneWay ? [] : requesterShifts, partnerShifts, oneWay };
+  const transferMode: SwapTransferMode =
+    input.transferMode === 'take' || input.transferMode === 'give'
+      ? input.transferMode
+      : input.oneWay
+        ? 'take'
+        : 'swap';
+
+  const requesterShifts = transferMode === 'take' ? [] : requesterShiftsRaw;
+  const partnerShifts = transferMode === 'give' ? [] : partnerShiftsRaw;
+  const vacatedShifts =
+    transferMode === 'take' ? parseSwapShiftsJson(input.vacatedShifts ?? []) : [];
+
+  return {
+    requesterShifts,
+    partnerShifts,
+    vacatedShifts,
+    oneWay: transferMode !== 'swap',
+    transferMode,
+  };
 }
 
 export function parseSwapShiftsJson(value: unknown): SwapShiftItem[] {
@@ -205,11 +307,11 @@ export function applySwapsToEntries(
   swaps: ShiftSwap[]
 ): ShiftScheduleEntry[] {
   const ordered = [...swaps].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  const result = entries.map((entry) => ({ ...entry }));
+  let result = entries.map((entry) => ({ ...entry }));
 
   for (const swap of ordered) {
-    // Pazar satışları çizelgede applyMarketSalesToEntries ile uygulanır — çift uygulama olmasın.
-    if (isMarketSwap(swap)) continue;
+    // Pazar satışları da burada uygulanır (zaman sırası: sat → sonra aynı güne tekrar al çalışsın).
+    // applyMarketSalesToEntries ile ikinci kez uygulanmaz.
 
     for (const item of swap.requesterShifts) {
       const index = findEntryIndexForSwapItem(result, swap.requesterName, item);
@@ -217,11 +319,40 @@ export function applySwapsToEntries(
         result[index] = { ...result[index]!, driverName: swap.partnerName };
       }
     }
+
+    const keptTakenIds = new Set<string>();
     for (const item of swap.partnerShifts) {
-      const index = findEntryIndexForSwapItem(result, swap.partnerName, item);
+      let index = findEntryIndexForSwapItem(result, swap.partnerName, item);
       if (index >= 0) {
         result[index] = { ...result[index]!, driverName: swap.requesterName };
+        keptTakenIds.add(result[index]!.id);
+        continue;
       }
+      // Daha önce aktarılmış olabilir — requester üzerindeki eşleşeni koru
+      index = findEntryIndexForSwapItem(result, swap.requesterName, item);
+      if (index >= 0) keptTakenIds.add(result[index]!.id);
+    }
+
+    const removeIds = new Set<string>();
+    for (const item of resolveVacatedShifts(swap)) {
+      const index = findEntryIndexForSwapItem(result, swap.requesterName, item);
+      if (index >= 0) removeIds.add(result[index]!.id);
+    }
+
+    // Alınan günlerde requester’ın eski vardiyası kalmasın (ör. 4s + yeni 8s → sadece 8s).
+    // Pazar alımında da geçerli: aynı gün iki vardiya olmasın.
+    if (swap.partnerShifts.length > 0 && keptTakenIds.size > 0) {
+      const takeDates = new Set(swap.partnerShifts.map((item) => item.date));
+      for (const entry of result) {
+        if (!takeDates.has(entry.shiftDate)) continue;
+        if (!namesMatch(entry.driverName, swap.requesterName)) continue;
+        if (keptTakenIds.has(entry.id)) continue;
+        removeIds.add(entry.id);
+      }
+    }
+
+    if (removeIds.size > 0) {
+      result = result.filter((entry) => !removeIds.has(entry.id));
     }
   }
 
@@ -231,6 +362,8 @@ export function applySwapsToEntries(
 export function swapsForMonth(swaps: ShiftSwap[], year: number, month: number): ShiftSwap[] {
   const prefix = `${year}-${String(month).padStart(2, '0')}`;
   return swaps.filter((swap) =>
-    [...swap.requesterShifts, ...swap.partnerShifts].some((item) => item.date.startsWith(prefix))
+    [...swap.requesterShifts, ...swap.partnerShifts, ...resolveVacatedShifts(swap)].some((item) =>
+      item.date.startsWith(prefix)
+    )
   );
 }

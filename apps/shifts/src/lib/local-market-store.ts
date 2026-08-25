@@ -7,7 +7,7 @@ import type {
   ShiftMarketListing,
   ShiftMarketOffer,
 } from './market-types';
-import { normalizeIban } from './market-utils';
+import { normalizeIban, resolveExpiresAt } from './market-utils';
 
 const LISTINGS_FILE = path.join(process.cwd(), 'data', 'market.json');
 
@@ -27,6 +27,7 @@ async function readAll(): Promise<ShiftMarketListing[]> {
   return parsed.map((listing) => ({
     ...listing,
     iban: normalizeIban(listing.iban) || null,
+    expiresAt: listing.expiresAt ?? null,
     offers: listing.offers ?? [],
   }));
 }
@@ -47,6 +48,13 @@ export async function createLocalListing(
   input: CreateListingInput
 ): Promise<ShiftMarketListing> {
   const listings = await readAll();
+  const expiresAt =
+    input.expiresAt ??
+    resolveExpiresAt({
+      shiftDate: input.shiftDate,
+      startTime: input.startTime,
+      boardHours: input.boardHours,
+    });
   const listing: ShiftMarketListing = {
     id: randomUUID(),
     sellerName: input.sellerName.trim(),
@@ -58,6 +66,7 @@ export async function createLocalListing(
     minPrice: input.minPrice,
     iban: normalizeIban(input.iban) || null,
     note: input.note?.trim() || null,
+    expiresAt,
     status: 'open',
     soldToName: null,
     soldPrice: null,
@@ -99,6 +108,24 @@ export async function createLocalOffer(
   return listings[index]!;
 }
 
+export async function deleteLocalOffer(
+  listingId: string,
+  offerId: string
+): Promise<ShiftMarketListing> {
+  const listings = await readAll();
+  const index = listings.findIndex((listing) => listing.id === listingId);
+  if (index < 0) throw new Error('İlan bulunamadı');
+
+  const offers = listings[index]!.offers.filter((offer) => offer.id !== offerId);
+  if (offers.length === listings[index]!.offers.length) {
+    throw new Error('Teklif bulunamadı');
+  }
+
+  listings[index] = { ...listings[index]!, offers };
+  await writeAll(listings);
+  return listings[index]!;
+}
+
 export async function updateLocalListingStatus(
   listingId: string,
   patch: Partial<Pick<ShiftMarketListing, 'status' | 'soldToName' | 'soldPrice'>>
@@ -125,6 +152,7 @@ export async function updateLocalListing(
       | 'minPrice'
       | 'iban'
       | 'note'
+      | 'expiresAt'
     >
   >
 ): Promise<ShiftMarketListing> {

@@ -41,7 +41,8 @@ async function main() {
   const rows = dedupeParsedRows(rawRows);
   console.log(`Parsed ${rows.length} shifts, ${new Set(rows.map((r) => r.driverName)).size} drivers`);
 
-  const title = `Ağustos ${year} Vardiya Çizelgesi`;
+  const MONTHS_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  const title = `${MONTHS_TR[month - 1]} ${year} Vardiya Çizelgesi`;
   await saveLocalSchedule(year, month, title, rows, true, buffer, filename);
   console.log('Saved locally');
 

@@ -4,11 +4,7 @@ import { parseShiftText } from '@/lib/schedule-data';
 import { isAdminAuthed } from '@/lib/admin-auth';
 import { parseBisiCabPdfWithPositions } from '@/lib/pdf-grid-parser';
 import { dedupeParsedRows } from '@/lib/dedupe';
-import { detectMonthYear } from '@/lib/month-detect';
-
-function isBisiCabVardiyaPdf(text: string): boolean {
-  return /BisiCab\s*(Personel\s*)?Vardiya/i.test(text);
-}
+import { detectMonthYear, isBisiCabVardiyaText as isBisiCabVardiyaPdf } from '@/lib/month-detect';
 
 export async function POST(request: Request) {
   if (!isAdminAuthed()) {
@@ -27,9 +23,11 @@ export async function POST(request: Request) {
   try {
     const buffer = Buffer.from(await file.arrayBuffer());
     const parsed = await pdf(buffer);
-    const detected = detectMonthYear(parsed.text, file.name);
-    const year = detected?.year ?? formYear ?? new Date().getFullYear();
-    const month = detected?.month ?? formMonth ?? new Date().getMonth() + 1;
+    const now = new Date();
+    const fallbackYear = Number.isFinite(formYear) ? formYear : now.getFullYear();
+    const detected = detectMonthYear(parsed.text, file.name, fallbackYear);
+    const year = detected?.year ?? fallbackYear;
+    const month = detected?.month ?? (Number.isFinite(formMonth) ? formMonth : now.getMonth() + 1);
 
     const rawRows = isBisiCabVardiyaPdf(parsed.text)
       ? await parseBisiCabPdfWithPositions(buffer, year, month)

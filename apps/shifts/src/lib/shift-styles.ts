@@ -204,6 +204,15 @@ export function repairKnownPdfDurations(
  * - B / B* her zaman 4s (eski yanlış 8s kayıtlarını düzelt)
  * - Diğerlerinde PDF'deki açık süreye saygı göster (örn. B1 4s)
  */
+function durationMinutes(start: string, end: string): number | null {
+  const toMin = (t: string) => {
+    const [h, m] = t.split(':').map(Number);
+    return Number.isFinite(h) && Number.isFinite(m) ? h! * 60 + m! : NaN;
+  };
+  const diff = toMin(end) - toMin(start);
+  return Number.isFinite(diff) ? (diff + 24 * 60) % (24 * 60) : null;
+}
+
 export function normalizeShiftTimes<T extends {
   slotLabel?: string | null;
   startTime?: string | null;
@@ -230,7 +239,14 @@ export function normalizeShiftTimes<T extends {
     hours = info.hours;
   }
 
-  const times = resolveShiftTimes(slotPart, hours);
+  // PDF lejantından gelen saatler (ör. Aralık: B1 10:00–18:00) süreyle tutarlıysa korunur;
+  // yalnızca eksik veya süreyle çelişen saatler varsayılana çekilir.
+  const storedStart = entry.startTime?.slice(0, 5) ?? null;
+  const storedEnd = entry.endTime?.slice(0, 5) ?? null;
+  const times =
+    storedStart && storedEnd && durationMinutes(storedStart, storedEnd) === hours * 60
+      ? { start: storedStart, end: storedEnd }
+      : resolveShiftTimes(slotPart, hours);
   const nextLabel = buildSlotLabel(info.slot, hours);
 
   if (

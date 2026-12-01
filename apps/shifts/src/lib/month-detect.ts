@@ -24,28 +24,51 @@ export function normalizeTrAscii(text: string): string {
     .replace(/ç/g, 'c')
     .replace(/â/g, 'a')
     .replace(/î/g, 'i')
-    .replace(/û/g, 'u');
+    .replace(/û/g, 'u')
+    .replace(/\u0307/g, '');
 }
 
 /** PDF metni veya dosya adından ay/yıl çıkarır. */
 export function detectMonthYear(
   text: string,
-  filename?: string | null
+  filename?: string | null,
+  fallbackYear: number = new Date().getFullYear()
 ): { year: number; month: number; source: 'text' | 'filename' } | null {
-  const fromText = detectFromString(text);
+  const normalizedText = normalizeTrAscii(text);
+  const fromText = detectFromString(normalizedText);
   if (fromText) return { ...fromText, source: 'text' };
 
-  if (filename) {
-    const fromName = detectFromString(normalizeTrAscii(filename));
+  const normalizedName = filename ? normalizeTrAscii(filename) : '';
+  if (normalizedName) {
+    const fromName = detectFromString(normalizedName);
     if (fromName) return { ...fromName, source: 'filename' };
   }
+
+  // Yıl yazmayan çizelgeler (ör. "BİSİCAB ARALIK VARDİYA PLANI"): sadece ay adı.
+  const monthOnlyText = detectMonthOnly(normalizedText);
+  if (monthOnlyText) return { year: fallbackYear, month: monthOnlyText, source: 'text' };
+  const monthOnlyName = normalizedName ? detectMonthOnly(normalizedName) : null;
+  if (monthOnlyName) return { year: fallbackYear, month: monthOnlyName, source: 'filename' };
 
   return null;
 }
 
+function detectMonthOnly(normalized: string): number | null {
+  for (let i = 0; i < MONTH_NAMES_ASCII.length; i++) {
+    if (new RegExp(`(^|[^a-z])${MONTH_NAMES_ASCII[i]}([^a-z]|$)`).test(normalized)) return i + 1;
+  }
+  return null;
+}
+
+/** BisiCab grid formatındaki vardiya PDF'lerini tanır (eski ve yeni şablon). */
+export function isBisiCabVardiyaText(text: string): boolean {
+  const n = normalizeTrAscii(text);
+  return /bisicab\s*(personel\s*)?vardiya/.test(n) || (/bisicab/.test(n) && /vardiya\s*plani/.test(n));
+}
+
 function detectFromString(normalized: string): { year: number; month: number } | null {
   for (let i = 0; i < MONTH_NAMES_ASCII.length; i++) {
-    const re = new RegExp(`${MONTH_NAMES_ASCII[i]}[^0-9]*(\\d{4})`, 'i');
+    const re = new RegExp(`${MONTH_NAMES_ASCII[i]}[^0-9]*(20\\d{2})(?!\\d)`, 'i');
     const m = normalized.match(re);
     if (m) return { month: i + 1, year: parseInt(m[1]!, 10) };
   }

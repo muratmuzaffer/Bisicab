@@ -1,5 +1,11 @@
 import { FONT, esc, layout, textFooter } from './layout.mjs';
 import { DEFAULT_REASON } from '../context.mjs';
+import { ROOT } from '../config.mjs';
+import path from 'node:path';
+
+const PHOTO_DIR = path.join(ROOT, 'assets', 'endustri-gunleri');
+// Fotoğraflar maile gömülü (CID) ek olarak gider: uzak sunucu gerekmez, görsel engellemeye takılmaz.
+const photoCid = (slug) => `speaker-${slug}@endustri-gunleri`;
 
 export const meta = {
   id: 'endustri-gunleri',
@@ -24,9 +30,9 @@ const DAYS = [
     weekday: 'Cumartesi',
     hours: '11.00 – 16.00',
     sessions: [
-      { time: '11.50 – 12.30', name: 'Emre Saylan', role: 'Finans ve Tedarikten Sorumlu Başkan Yardımcısı', company: 'TUSAŞ', talk: 'Kararların Anatomisi: Strateji, İnsan ve Operasyon' },
-      { time: '12.40 – 13.20', name: 'Emel Karakoç', role: 'Üretim Müdürü', company: 'HUBX', talk: 'Üretimde Dönüşüm: Süreç, İnsan ve Teknoloji' },
-      { time: '14.20 – 15.00', name: 'Mustafa Karakuş', role: 'Satış ve İş Çözümleri Direktörü', company: 'İnnovile', talk: 'Pazarı Okumak, Geleceği Yakalamak' },
+      { time: '11.50 – 12.30', name: 'Emre Saylan', photo: 'emre-saylan', role: 'Finans ve Tedarikten Sorumlu Başkan Yardımcısı', company: 'TUSAŞ', talk: 'Kararların Anatomisi: Strateji, İnsan ve Operasyon' },
+      { time: '12.40 – 13.20', name: 'Emel Karakoç', photo: 'emel-karakoc', role: 'Üretim Müdürü', company: 'HUBX', talk: 'Üretimde Dönüşüm: Süreç, İnsan ve Teknoloji' },
+      { time: '14.20 – 15.00', name: 'Mustafa Karakuş', photo: 'mustafa-karakus', role: 'Satış ve İş Çözümleri Direktörü', company: 'İnnovile', talk: 'Pazarı Okumak, Geleceği Yakalamak' },
       { time: '16.00 – 17.00', special: true, name: 'Profesyonel Hayata İlk Adım', role: 'DYO & TOLON işbirliğiyle', talk: 'Kariyerinize ilk adımı sektör profesyonelleriyle birlikte atın.' },
     ],
   },
@@ -36,11 +42,11 @@ const DAYS = [
     weekday: 'Pazar',
     hours: '12.00 – 17.00',
     sessions: [
-      { time: '12.00 – 12.40', name: 'Esra Onat', role: 'Üretim Müdürü', company: 'HUBX', talk: 'Planlamadan Üretime: Süreçleri Yönetmek' },
-      { time: '12.50 – 13.30', name: 'Berkcan Ünsal', role: 'Tedarik Zinciri Yöneticisi', company: 'Ball Corp.', talk: 'Görünmeyen Ağ: Tedarik Zincirinin Dinamikleri' },
-      { time: '14.30 – 15.10', name: 'Abbas Erdenal', role: 'Operasyonel Mükemmellik Danışmanı', company: 'Fega Partner', talk: 'Mükemmelliğin Formülü: Süreç, İnsan ve Performans' },
-      { time: '15.20 – 16.00', name: 'Furkan Çakmak', role: 'Satış ve İş Geliştirme Direktörü', company: 'Pionr', talk: 'Fırsatları Değere Dönüştürmek' },
-      { time: '16.10 – 17.00', workshop: true, name: 'Karahan Yavuz Kara', role: 'AI Generalist', company: 'Google', talk: 'Fikirden Ürüne: Yapay Zekâ ile Üretmek' },
+      { time: '12.00 – 12.40', name: 'Esra Onat', photo: 'esra-onat', role: 'Üretim Müdürü', company: 'HUBX', talk: 'Planlamadan Üretime: Süreçleri Yönetmek' },
+      { time: '12.50 – 13.30', name: 'Berkcan Ünsal', photo: 'berkcan-unsal', role: 'Tedarik Zinciri Yöneticisi', company: 'Ball Corp.', talk: 'Görünmeyen Ağ: Tedarik Zincirinin Dinamikleri' },
+      { time: '14.30 – 15.10', name: 'Abbas Erdenal', photo: 'abbas-erdenal', role: 'Operasyonel Mükemmellik Danışmanı', company: 'Fega Partner', talk: 'Mükemmelliğin Formülü: Süreç, İnsan ve Performans' },
+      { time: '15.20 – 16.00', name: 'Furkan Çakmak', photo: 'furkan-cakmak', role: 'Satış ve İş Geliştirme Direktörü', company: 'Pionr', talk: 'Fırsatları Değere Dönüştürmek' },
+      { time: '16.10 – 17.00', workshop: true, name: 'Karahan Yavuz Kara', photo: 'karahan-yavuz-kara', role: 'AI Generalist', company: 'Google', talk: 'Fikirden Ürüne: Yapay Zekâ ile Üretmek' },
     ],
   },
 ];
@@ -107,8 +113,12 @@ function session(s, last) {
   const ring = s.workshop ? P.coral : P.amber;
   return `
           <tr>
-            <td width="62" valign="top" class="bd" style="padding:18px 0;${border}">
-              <div style="width:46px;height:46px;border-radius:50%;background:${P.navy};background-image:linear-gradient(160deg,${P.navy} 0%,${P.dusk} 100%);border:2px solid ${ring};text-align:center;font-family:${FONT};font-size:16px;font-weight:800;line-height:46px;color:${P.gold};">${initials(s.name)}</div>
+            <td width="72" valign="top" class="bd" style="padding:18px 0;${border}">
+              ${
+                s.photo
+                  ? `<img src="cid:${photoCid(s.photo)}" width="56" height="56" alt="${esc(s.name)}" style="display:block;width:56px;height:56px;border:0;border-radius:50%;">`
+                  : `<div style="width:52px;height:52px;border-radius:50%;background:${P.navy};border:2px solid ${ring};text-align:center;font-family:${FONT};font-size:17px;font-weight:800;line-height:52px;color:${P.gold};">${initials(s.name)}</div>`
+              }
             </td>
             <td valign="top" class="bd" style="padding:18px 0;${border}font-family:${FONT};">
               <div>
@@ -285,5 +295,9 @@ export function render(baseCtx) {
 </style>`,
     );
 
-  return { subject, preheader, html, text };
+  const attachments = DAYS.flatMap((d) => d.sessions)
+    .filter((x) => x.photo)
+    .map((x) => ({ filename: `${x.photo}.png`, path: path.join(PHOTO_DIR, `${x.photo}.png`), cid: photoCid(x.photo) }));
+
+  return { subject, preheader, html, text, attachments };
 }

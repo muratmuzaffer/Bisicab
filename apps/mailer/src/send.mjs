@@ -63,7 +63,7 @@ function createTransport() {
 
 function buildMessage(template, recipient, campaign) {
   const ctx = buildContext(recipient, { reason: args.reason });
-  const { subject, html, text } = template.render(ctx);
+  const { subject, html, text, attachments = [] } = template.render(ctx);
   const fromDomain = config.fromEmail.split('@')[1];
   return {
     from: { name: config.fromName, address: config.fromEmail },
@@ -72,6 +72,7 @@ function buildMessage(template, recipient, campaign) {
     subject,
     text, // düz metin alternatifi (multipart/alternative) — spam skorunu ciddi düşürür
     html,
+    attachments, // gömülü (cid:) görseller
     messageId: `<${randomUUID()}@${fromDomain}>`,
     headers: {
       ...unsubscribeHeaders(recipient.email),

@@ -6,6 +6,7 @@ import path from 'node:path';
 const PHOTO_DIR = path.join(ROOT, 'assets', 'endustri-gunleri');
 // Fotoğraflar maile gömülü (CID) ek olarak gider: uzak sunucu gerekmez, görsel engellemeye takılmaz.
 const photoCid = (slug) => `speaker-${slug}@endustri-gunleri`;
+const HERO_CID = 'afis-hero@endustri-gunleri';
 
 export const meta = {
   id: 'endustri-gunleri',
@@ -53,9 +54,9 @@ const DAYS = [
 
 // ───────────── Renk paleti: gün batımı / ufuk ─────────────
 const P = {
-  night: '#0E1A33',
-  navy: '#16264A',
-  dusk: '#3A3466',
+  night: '#10304F',
+  navy: '#1B3D66',
+  dusk: '#2F4A7A',
   coral: '#E5703D',
   amber: '#F2A541',
   gold: '#F7CF7E',
@@ -172,35 +173,23 @@ export function render(baseCtx) {
   const info = (label, value) => `
             <td class="stack stack-gap" width="33%" valign="top" style="padding:0 5px;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-                <td style="background:rgba(255,255,255,0.08);border:1px solid rgba(247,207,126,0.35);border-radius:14px;padding:14px 12px;text-align:center;font-family:${FONT};">
-                  <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:${P.gold};">${label}</div>
-                  <div style="font-size:15px;font-weight:700;color:${P.white};margin-top:4px;line-height:20px;">${value}</div>
+                <td style="text-align:center;font-family:${FONT};">
+                  <div class="ev-info" style="background:rgba(255,255,255,0.08);border:1px solid rgba(247,207,126,0.4);border-radius:14px;padding:14px 10px;height:58px;">
+                    <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:${P.gold};">${label}</div>
+                    <div style="font-size:15px;font-weight:700;color:${P.white};margin-top:4px;line-height:20px;">${value}</div>
+                  </div>
                 </td></tr></table>
             </td>`;
 
   const body = `
-      <!-- HERO: ufukta gün batımı -->
+      <!-- HERO: resmi afiş (maile gömülü) -->
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-        <tr><td bgcolor="${P.night}" class="px" style="background:${P.night};background-image:linear-gradient(180deg,${P.night} 0%,${P.navy} 30%,${P.dusk} 55%,${P.coral} 82%,${P.amber} 100%);padding:44px 40px 0 40px;text-align:center;font-family:${FONT};border-radius:20px 20px 0 0;">
-          <div style="font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:${P.gold};">Endüstri Günleri · Industry Days</div>
-          <div class="ev-title" style="font-family:Georgia,'Times New Roman',serif;font-size:76px;line-height:84px;font-weight:700;letter-spacing:10px;color:${P.sun};margin:10px 0 0 10px;">UFUK</div>
-          <div style="font-size:13px;letter-spacing:6px;text-transform:uppercase;color:#E9D9C4;">Horizon</div>
-          <!-- güneş -->
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:30px;"><tr>
-            <td align="center" style="height:70px;vertical-align:bottom;">
-              <div style="width:140px;height:70px;border-radius:140px 140px 0 0;background:${P.sun};background-image:radial-gradient(circle at 50% 100%,#FFFFFF 0%,${P.sun} 45%,${P.gold} 100%);margin:0 auto;"></div>
-            </td>
-          </tr></table>
+        <tr><td bgcolor="#1F426C" style="background:#1F426C;border-radius:20px 20px 0 0;overflow:hidden;font-size:0;line-height:0;">
+          <img src="cid:${HERO_CID}" width="600" alt="Endüstri Günleri · UFUK — 12/13 Aralık 2026, Y010" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:20px 20px 0 0;font-family:${FONT};font-size:22px;line-height:30px;font-weight:700;color:#FFF3D6;text-align:center;">
         </td></tr>
-        <!-- deniz + yansıma -->
-        <tr><td bgcolor="#1D2B52" style="background:#1D2B52;background-image:linear-gradient(180deg,#2A3460 0%,${P.night} 100%);padding:10px 40px 34px 40px;" class="px">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-            <tr><td align="center" style="padding:0 0 6px 0;"><div style="width:120px;height:3px;border-radius:3px;background:${P.gold};opacity:0.85;"></div></td></tr>
-            <tr><td align="center" style="padding:0 0 6px 0;"><div style="width:80px;height:3px;border-radius:3px;background:${P.amber};opacity:0.7;"></div></td></tr>
-            <tr><td align="center" style="padding:0 0 6px 0;"><div style="width:46px;height:3px;border-radius:3px;background:${P.coral};opacity:0.6;"></div></td></tr>
-            <tr><td align="center"><div style="width:20px;height:3px;border-radius:3px;background:${P.coral};opacity:0.4;"></div></td></tr>
-          </table>
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:26px;"><tr>
+        <!-- deniz: afişin su tonları -->
+        <tr><td bgcolor="#1C3A5F" style="background:#1C3A5F;background-image:linear-gradient(180deg,#1C3A5F 0%,#10304F 100%);padding:22px 40px 34px 40px;" class="px">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" ><tr>
             ${info('Tarih', '12–13 Aralık 2026')}
             ${info('Saat', '12 Ara 11.00–16.00<br>13 Ara 12.00–17.00')}
             ${info('Yer', 'Y010')}
@@ -290,7 +279,7 @@ export function render(baseCtx) {
     // Bu şablona özel: mobilde başlık küçülsün, koyu modda zaman etiketleri okunur kalsın
     .replace(
       '</style>',
-      `  @media (max-width:620px){ .ev-title{font-size:56px!important;line-height:62px!important;letter-spacing:6px!important;} }
+      `  @media (max-width:620px){ .ev-title{font-size:56px!important;line-height:62px!important;letter-spacing:6px!important;} .ev-info{height:auto!important;padding:12px 10px!important;} }
   @media (prefers-color-scheme:dark){ .ev-pill{background:#2A2F45!important;color:#F7CF7E!important;} }
 </style>`,
     );
@@ -298,6 +287,7 @@ export function render(baseCtx) {
   const attachments = DAYS.flatMap((d) => d.sessions)
     .filter((x) => x.photo)
     .map((x) => ({ filename: `${x.photo}.png`, path: path.join(PHOTO_DIR, `${x.photo}.png`), cid: photoCid(x.photo) }));
+  attachments.unshift({ filename: 'endustri-gunleri-afis.jpg', path: path.join(PHOTO_DIR, 'afis-hero.jpg'), cid: HERO_CID });
 
   return { subject, preheader, html, text, attachments };
 }

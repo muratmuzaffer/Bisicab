@@ -7,6 +7,7 @@ const PHOTO_DIR = path.join(ROOT, 'assets', 'endustri-gunleri');
 // Fotoğraflar maile gömülü (CID) ek olarak gider: uzak sunucu gerekmez, görsel engellemeye takılmaz.
 const photoCid = (slug) => `speaker-${slug}@endustri-gunleri`;
 const HERO_CID = 'afis-hero@endustri-gunleri';
+const LOGO_CID = 'topluluk-logo@endustri-gunleri';
 
 export const meta = {
   id: 'endustri-gunleri',
@@ -163,8 +164,8 @@ export function render(baseCtx) {
 
   const logo = `
       <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-        <td bgcolor="${P.night}" style="width:34px;height:34px;border-radius:10px;background:${P.night};text-align:center;font-size:13px;line-height:34px;font-weight:800;color:${P.gold};letter-spacing:0.5px;">EM</td>
-        <td style="padding-left:10px;font-family:${FONT};">
+        <td width="48" style="width:48px;"><img src="cid:${LOGO_CID}" width="48" height="48" alt="Endüstri Mühendisliği Topluluğu" style="display:block;width:48px;height:48px;border:0;border-radius:50%;background:#FFFFFF;"></td>
+        <td style="padding-left:12px;font-family:${FONT};">
           <div class="t-main" style="font-size:14px;font-weight:800;color:${P.ink};line-height:17px;">Yaşar Üniversitesi</div>
           <div class="t-muted" style="font-size:12px;color:${P.muted};line-height:16px;">Endüstri Mühendisliği Topluluğu</div>
         </td>
@@ -242,6 +243,9 @@ export function render(baseCtx) {
 
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
         <tr><td class="px" style="padding:18px 40px 36px 40px;text-align:center;font-family:${FONT};font-size:13px;line-height:20px;">
+          <img src="cid:${LOGO_CID}" width="76" height="76" alt="" style="display:block;width:76px;height:76px;border:0;border-radius:50%;margin:6px auto 10px auto;background:#FFFFFF;">
+          <div class="t-main" style="font-size:14px;font-weight:700;color:${P.ink};">Görüşmek üzere!</div>
+          <div class="t-muted" style="font-size:13px;color:${P.muted};margin-bottom:14px;">${ORG}</div>
           <span class="t-muted" style="color:${P.muted};">Etkinlik dili Türkçedir · The event will be held in Turkish.</span>${
             LINKS.instagram
               ? `<br><a href="${esc(LINKS.instagram)}" target="_blank" style="color:${P.coral};font-weight:700;text-decoration:none;">Instagram'da takip et</a>`
@@ -292,7 +296,10 @@ export function render(baseCtx) {
   const attachments = DAYS.flatMap((d) => d.sessions)
     .filter((x) => x.photo)
     .map((x) => ({ filename: `${x.photo}.png`, path: path.join(PHOTO_DIR, `${x.photo}.png`), cid: photoCid(x.photo) }));
-  attachments.unshift({ filename: 'endustri-gunleri-afis.jpg', path: path.join(PHOTO_DIR, 'afis-hero.jpg'), cid: HERO_CID });
+  attachments.unshift(
+    { filename: 'topluluk-logo.png', path: path.join(PHOTO_DIR, 'topluluk-logo.png'), cid: LOGO_CID },
+    { filename: 'endustri-gunleri-afis.jpg', path: path.join(PHOTO_DIR, 'afis-hero.jpg'), cid: HERO_CID },
+  );
 
   return { subject, preheader, html, text, attachments };
 }

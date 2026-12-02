@@ -1,2 +1,0 @@
-# Abonelikten çıkan / mail almak istemeyen adresler (her satıra bir adres).
-# Bu listedeki adreslere ASLA mail gönderilmez.

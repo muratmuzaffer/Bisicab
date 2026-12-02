@@ -39,8 +39,22 @@ export function button(label, href, { bg = C.yellow, color = C.ink } = {}) {
 </table>`;
 }
 
-export function layout({ subject, preheader, body, ctx }) {
+const DEFAULT_LOGO = `
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td bgcolor="${C.yellow}" style="width:34px;height:34px;border-radius:10px;text-align:center;font-size:18px;line-height:34px;font-weight:800;color:${C.ink};">B</td>
+        <td style="padding-left:10px;font-size:19px;font-weight:800;letter-spacing:-0.3px;color:${C.ink};" class="t-main">Bisi<span style="color:${C.yellowDeep};">Cab</span></td>
+      </tr></table>`;
+
+/**
+ * brand: { logo?: html, org?: string, canvas?: renk } — başka bir kurum/topluluk adına gönderilen
+ * şablonlar için üst logo ve altbilgideki adı değiştirir.
+ */
+export function layout({ subject, preheader, body, ctx, brand = {} }) {
   const unsub = ctx.unsubscribeHref;
+  const logo = brand.logo ?? DEFAULT_LOGO;
+  const org = brand.org ?? 'BisiCab';
+  const address = brand.address ?? ctx.companyAddress;
+  const website = brand.website ?? ctx.websiteUrl;
   return `<!DOCTYPE html>
 <html lang="tr" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
@@ -83,11 +97,7 @@ export function layout({ subject, preheader, body, ctx }) {
   <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" class="container" style="width:600px;max-width:600px;">
 
     <!-- Logo -->
-    <tr><td style="padding:0 4px 18px 4px;font-family:${FONT};">
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-        <td bgcolor="${C.yellow}" style="width:34px;height:34px;border-radius:10px;text-align:center;font-size:18px;line-height:34px;font-weight:800;color:${C.ink};">B</td>
-        <td style="padding-left:10px;font-size:19px;font-weight:800;letter-spacing:-0.3px;color:${C.ink};" class="t-main">Bisi<span style="color:${C.yellowDeep};">Cab</span></td>
-      </tr></table>
+    <tr><td style="padding:0 4px 18px 4px;font-family:${FONT};">${logo}
     </td></tr>
 
     <!-- Kart -->
@@ -98,7 +108,7 @@ ${body}
     <!-- Footer -->
     <tr><td class="px" style="padding:26px 30px 8px 30px;font-family:${FONT};font-size:12px;line-height:19px;color:${C.muted};text-align:center;">
       <p class="t-muted" style="margin:0 0 8px 0;color:${C.muted};">Bu e-postayı ${esc(ctx.reason)} aldınız.</p>
-      <p class="t-muted" style="margin:0 0 8px 0;color:${C.muted};">BisiCab · ${esc(ctx.companyAddress)} · <a href="${esc(ctx.websiteUrl)}" style="color:${C.muted};">${esc(ctx.websiteUrl.replace(/^https?:\/\//, ''))}</a></p>
+      <p class="t-muted" style="margin:0 0 8px 0;color:${C.muted};">${esc(org)} · ${esc(address)} · <a href="${esc(website)}" style="color:${C.muted};">${esc(website.replace(/^https?:\/\//, ''))}</a></p>
       <p style="margin:0;"><a href="${esc(unsub)}" style="color:${C.muted};text-decoration:underline;">Bu listeden çık</a></p>
     </td></tr>
 

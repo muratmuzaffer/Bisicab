@@ -1,9 +1,10 @@
 import * as tanitim from './tanitim.mjs';
 import * as ogrenciIndirimi from './ogrenci-indirimi.mjs';
 import * as etkinlik from './etkinlik.mjs';
+import * as endustriGunleri from './endustri-gunleri.mjs';
 
 export const templates = Object.fromEntries(
-  [tanitim, ogrenciIndirimi, etkinlik].map((t) => [t.meta.id, t]),
+  [endustriGunleri, tanitim, ogrenciIndirimi, etkinlik].map((t) => [t.meta.id, t]),
 );
 
 export function getTemplate(id) {

@@ -16,9 +16,9 @@ export const meta = {
 
 // ───────────── Etkinlik verisi — göndermeden önce bağlantıları doldurun ─────────────
 const LINKS = {
-  katilimci: 'https://forms.gle/KATILIMCI-BASVURU', // Katılımcı Başvurusu
-  gorevli: 'https://forms.gle/GOREVLI-BASVURU', // Görevli Başvurusu
-  profesyonel: 'https://forms.gle/PROFESYONEL-HAYATA-ILK-ADIM', // Profesyonel Hayata İlk Adım
+  katilimci: 'https://forms.gle/n7YncB4DR7VHovB3A', // Katılımcı Başvurusu
+  gorevli: 'https://forms.gle/TnVJgRTdiDa8ozpU7', // Görevli Başvurusu
+  profesyonel: 'https://forms.gle/cq8ovpLLpueP7g1u9', // Profesyonel Hayata İlk Adım — Mülakat Simülasyonu
   instagram: '', // ör. https://instagram.com/yasarendustri (boşsa gösterilmez)
 };
 
@@ -35,7 +35,7 @@ const DAYS = [
       { time: '11.50 – 12.30', name: 'Emre Saylan', photo: 'emre-saylan', role: 'Finans ve Tedarikten Sorumlu Başkan Yardımcısı', company: 'TUSAŞ', talk: 'Kararların Anatomisi: Strateji, İnsan ve Operasyon' },
       { time: '12.40 – 13.20', name: 'Emel Karakoç', photo: 'emel-karakoc', role: 'Üretim Müdürü', company: 'HUBX', talk: 'Üretimde Dönüşüm: Süreç, İnsan ve Teknoloji' },
       { time: '14.20 – 15.00', name: 'Mustafa Karakuş', photo: 'mustafa-karakus', role: 'Satış ve İş Çözümleri Direktörü', company: 'İnnovile', talk: 'Pazarı Okumak, Geleceği Yakalamak' },
-      { time: '16.00 – 17.00', special: true, name: 'Profesyonel Hayata İlk Adım', role: 'DYO & TOLON işbirliğiyle', talk: 'Kariyerinize ilk adımı sektör profesyonelleriyle birlikte atın.' },
+      { time: '16.00 – 17.00', special: true, name: 'Profesyonel Hayata İlk Adım', role: 'DYO & TOLON işbirliğiyle', talk: 'Sektör profesyonelleriyle birebir mülakat simülasyonu: gerçek bir iş görüşmesini deneyimle, anında geri bildirim al.' },
     ],
   },
   {
@@ -106,7 +106,7 @@ function session(s, last) {
                 <div style="font-size:19px;font-weight:800;color:${P.white};margin:10px 0 4px 0;letter-spacing:-0.3px;">${esc(s.name)}</div>
                 <div style="font-size:13px;color:${P.gold};font-weight:700;">${esc(s.role)}</div>
                 <div style="font-size:14px;line-height:21px;color:#D5D8E6;margin:8px 0 12px 0;">${esc(s.talk)}</div>
-                <a href="${esc(LINKS.profesyonel)}" target="_blank" style="font-size:14px;font-weight:700;color:${P.gold};text-decoration:none;">Başvur &rarr;</a>
+                <a href="${esc(LINKS.profesyonel)}" target="_blank" style="font-size:14px;font-weight:700;color:${P.gold};text-decoration:none;">Mülakat simülasyonuna başvur &rarr;</a>
               </td></tr>
             </table>
           </td></tr>`;
@@ -272,7 +272,7 @@ export function render(baseCtx) {
     ]),
     `Katılımcı başvurusu:        ${LINKS.katilimci}`,
     `Görevli başvurusu:          ${LINKS.gorevli}`,
-    `Profesyonel Hayata İlk Adım: ${LINKS.profesyonel}`,
+    `Mülakat simülasyonu:        ${LINKS.profesyonel}`,
     '',
     'Etkinlik dili Türkçedir.',
     textFooter({ ...ctx, companyAddress: 'İzmir', websiteUrl: 'https://www.yasar.edu.tr' }).replace('BisiCab', ORG),

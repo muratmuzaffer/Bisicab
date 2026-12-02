@@ -170,15 +170,11 @@ export function render(baseCtx) {
         </td>
       </tr></table>`;
 
-  const info = (label, value) => `
-            <td class="stack stack-gap" width="33%" valign="top" style="padding:0 5px;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-                <td style="text-align:center;font-family:${FONT};">
-                  <div class="ev-info" style="background:rgba(255,255,255,0.08);border:1px solid rgba(247,207,126,0.4);border-radius:14px;padding:14px 10px;height:58px;">
-                    <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:${P.gold};">${label}</div>
-                    <div style="font-size:15px;font-weight:700;color:${P.white};margin-top:4px;line-height:20px;">${value}</div>
-                  </div>
-                </td></tr></table>
+  const SERIF = "Georgia,'Times New Roman',serif";
+  const col = (label, value, first = false) => `
+            <td width="33%" valign="top" class="ev-col" style="text-align:center;padding:4px 6px;${first ? '' : 'border-left:1px solid rgba(247,207,126,0.35);'}">
+              <div class="ev-lbl" style="font-family:${FONT};font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${P.gold};">${label}</div>
+              <div class="ev-val" style="font-family:${SERIF};font-size:20px;line-height:26px;color:#FFF3D6;margin-top:6px;white-space:nowrap;">${value}</div>
             </td>`;
 
   const body = `
@@ -188,11 +184,20 @@ export function render(baseCtx) {
           <img src="cid:${HERO_CID}" width="600" alt="Endüstri Günleri · UFUK — 12/13 Aralık 2026, Y010" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:20px 20px 0 0;font-family:${FONT};font-size:22px;line-height:30px;font-weight:700;color:#FFF3D6;text-align:center;">
         </td></tr>
         <!-- deniz: afişin su tonları -->
-        <tr><td bgcolor="#1C3A5F" style="background:#1C3A5F;background-image:linear-gradient(180deg,#1C3A5F 0%,#10304F 100%);padding:22px 40px 34px 40px;" class="px">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" ><tr>
-            ${info('Tarih', '12–13 Aralık 2026')}
-            ${info('Saat', '12 Ara 11.00–16.00<br>13 Ara 12.00–17.00')}
-            ${info('Yer', 'Y010')}
+        <tr><td bgcolor="#1C3A5F" style="background:#1C3A5F;background-image:linear-gradient(180deg,#1C3A5F 0%,#10304F 100%);padding:14px 40px 36px 40px;" class="px">
+          <!-- tarih -->
+          <div class="ev-date" style="font-family:${SERIF};font-size:32px;line-height:40px;color:#FFF3D6;text-align:center;letter-spacing:1px;">12 &amp; 13 Aralık 2026</div>
+          <!-- ufuk çizgisi + güneş -->
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 20px 0;"><tr>
+            <td valign="middle" style="font-size:0;line-height:0;"><div style="height:1px;background:${P.gold};background-image:linear-gradient(90deg,rgba(247,207,126,0) 0%,${P.gold} 100%);"></div></td>
+            <td width="34" align="center" style="width:34px;"><div style="width:10px;height:10px;border-radius:50%;background:${P.sun};box-shadow:0 0 12px 3px rgba(247,207,126,0.7);margin:0 auto;"></div></td>
+            <td valign="middle" style="font-size:0;line-height:0;"><div style="height:1px;background:${P.gold};background-image:linear-gradient(90deg,${P.gold} 0%,rgba(247,207,126,0) 100%);"></div></td>
+          </tr></table>
+          <!-- günler + salon -->
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+            ${col('Cumartesi', '11.00 – 16.00', true)}
+            ${col('Pazar', '12.00 – 17.00')}
+            ${col('Salon', 'Y010')}
           </tr></table>
         </td></tr>
       </table>
@@ -279,7 +284,7 @@ export function render(baseCtx) {
     // Bu şablona özel: mobilde başlık küçülsün, koyu modda zaman etiketleri okunur kalsın
     .replace(
       '</style>',
-      `  @media (max-width:620px){ .ev-title{font-size:56px!important;line-height:62px!important;letter-spacing:6px!important;} .ev-info{height:auto!important;padding:12px 10px!important;} }
+      `  @media (max-width:620px){ .ev-title{font-size:56px!important;line-height:62px!important;letter-spacing:6px!important;} .ev-date{font-size:26px!important;line-height:32px!important;} .ev-val{font-size:15px!important;line-height:20px!important;} .ev-lbl{font-size:10px!important;letter-spacing:1.2px!important;} .ev-col{padding:4px 2px!important;} }
   @media (prefers-color-scheme:dark){ .ev-pill{background:#2A2F45!important;color:#F7CF7E!important;} }
 </style>`,
     );

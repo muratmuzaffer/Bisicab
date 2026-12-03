@@ -204,6 +204,12 @@ export function repairKnownPdfDurations(
  * - B / B* her zaman 4s (eski yanlış 8s kayıtlarını düzelt)
  * - Diğerlerinde PDF'deki açık süreye saygı göster (örn. B1 4s)
  */
+/**
+ * Bu tarihten itibaren vardiya saatleri PDF'teki lejanttan gelir (Aralık 2026: B1 10:00–18:00).
+ * Daha önceki aylar eskisi gibi varsayılan slot saatlerine çekilir.
+ */
+const STORED_TIMES_FROM = '2026-12-01';
+
 function durationMinutes(start: string, end: string): number | null {
   const toMin = (t: string) => {
     const [h, m] = t.split(':').map(Number);
@@ -218,6 +224,7 @@ export function normalizeShiftTimes<T extends {
   startTime?: string | null;
   endTime?: string | null;
   durationHours: ShiftDuration;
+  shiftDate?: string | null;
 }>(entry: T): T {
   const slotPart = entry.slotLabel?.trim().split(/\s+/)[0];
   if (!slotPart) return entry;
@@ -239,12 +246,12 @@ export function normalizeShiftTimes<T extends {
     hours = info.hours;
   }
 
-  // PDF lejantından gelen saatler (ör. Aralık: B1 10:00–18:00) süreyle tutarlıysa korunur;
-  // yalnızca eksik veya süreyle çelişen saatler varsayılana çekilir.
+  // STORED_TIMES_FROM sonrasındaki vardiyalarda kayıttaki saat, süreyle tutarlıysa korunur.
+  const useStored = Boolean(entry.shiftDate && entry.shiftDate >= STORED_TIMES_FROM);
   const storedStart = entry.startTime?.slice(0, 5) ?? null;
   const storedEnd = entry.endTime?.slice(0, 5) ?? null;
   const times =
-    storedStart && storedEnd && durationMinutes(storedStart, storedEnd) === hours * 60
+    useStored && storedStart && storedEnd && durationMinutes(storedStart, storedEnd) === hours * 60
       ? { start: storedStart, end: storedEnd }
       : resolveShiftTimes(slotPart, hours);
   const nextLabel = buildSlotLabel(info.slot, hours);

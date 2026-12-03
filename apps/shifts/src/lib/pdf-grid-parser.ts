@@ -5,50 +5,6 @@ import {
   slotFromToken,
 } from './shift-styles';
 
-/**
- * Gün başlık satırını bulur: 1..31 arası en az 28 farklı gün numarası içeren
- * en üstteki satır. (Farklı PDF şablonlarında başlığın y konumu değişebiliyor.)
- */
-function findDayHeader(items: TextItem[]): { day: number; x: number }[] {
-  const numeric = items
-    .filter((i) => /^\d{1,2}$/.test(i.str))
-    .map((i) => ({ day: parseInt(i.str, 10), x: i.x, y: i.y }))
-    .filter((i) => i.day >= 1 && i.day <= 31)
-    .sort((a, b) => b.y - a.y);
-
-  const clusters: { y: number; items: typeof numeric }[] = [];
-  for (const it of numeric) {
-    const cluster = clusters.find((c) => Math.abs(c.y - it.y) <= 5);
-    if (cluster) cluster.items.push(it);
-    else clusters.push({ y: it.y, items: [it] });
-  }
-
-  for (const cluster of clusters.sort((a, b) => b.y - a.y)) {
-    const byDay = new Map<number, number>();
-    for (const it of cluster.items) if (!byDay.has(it.day)) byDay.set(it.day, it.x);
-    if (byDay.size >= 28) {
-      return [...byDay.entries()].map(([day, x]) => ({ day, x })).sort((a, b) => a.day - b.day);
-    }
-  }
-  return [];
-}
-
-/** "B1 VARDİYASI (10:00-18:00)" gibi lejant satırlarından slot saatlerini okur. */
-function parseSlotLegend(items: TextItem[]): Record<string, { start: string; end: string; hours: 4 | 8 }> {
-  const result: Record<string, { start: string; end: string; hours: 4 | 8 }> = {};
-  const re = /^([A-Z]\d?)\s+VARD[İI]YAS[Iİ]\s*\(\s*(\d{1,2}[:.]\d{2})\s*[-–]\s*(\d{1,2}[:.]\d{2})\s*\)/i;
-  for (const item of items) {
-    const m = item.str.match(re);
-    if (!m) continue;
-    const start = m[2]!.replace('.', ':').padStart(5, '0');
-    const end = m[3]!.replace('.', ':').padStart(5, '0');
-    const toMin = (t: string) => parseInt(t.slice(0, 2), 10) * 60 + parseInt(t.slice(3), 10);
-    const hoursRaw = (toMin(end) - toMin(start)) / 60;
-    result[m[1]!.toUpperCase()] = { start, end, hours: hoursRaw <= 6 ? 4 : 8 };
-  }
-  return result;
-}
-
 interface TextItem {
   str: string;
   x: number;
@@ -82,13 +38,14 @@ export async function parseBisiCabPdfWithPositions(
     }
   }
 
-  const dayCols = findDayHeader(allItems.filter((i) => i.page === 1));
+  const dayCols = allItems
+    .filter((i) => i.page === 1 && i.y >= 540 && i.y <= 550 && /^\d{1,2}$/.test(i.str))
+    .map((i) => ({ day: parseInt(i.str, 10), x: i.x }))
+    .sort((a, b) => a.day - b.day);
 
   if (dayCols.length < 28) {
     throw new Error('PDF tablo başlığı okunamadı');
   }
-
-  const slotLegend = parseSlotLegend(allItems);
 
   function xToDay(x: number): number | null {
     let best: number | null = null;
@@ -146,7 +103,7 @@ export async function parseBisiCabPdfWithPositions(
         const cell = dayCells.get(day) ?? {};
         cell.slot = slotInfo.slot;
         if (cell.hours === undefined) {
-          cell.hours = slotLegend[slotInfo.slot]?.hours ?? slotInfo.hours;
+          cell.hours = slotInfo.hours;
         }
         dayCells.set(day, cell);
         continue;
@@ -161,12 +118,9 @@ export async function parseBisiCabPdfWithPositions(
 
     for (const [day, cell] of dayCells.entries()) {
       if (!cell.slot) continue;
-      const legend = slotLegend[cell.slot] ?? slotLegend[cell.slot.replace('*', '')];
       const durationHours =
-        cell.hours ?? legend?.hours ?? slotFromToken(cell.slot)?.hours ?? 8;
-      // PDF'in kendi lejantı (ör. "B1 VARDİYASI (10:00-18:00)") varsayılan saatlerden önceliklidir.
-      const times =
-        legend && legend.hours === durationHours ? legend : resolveShiftTimes(cell.slot, durationHours);
+        cell.hours ?? slotFromToken(cell.slot)?.hours ?? 8;
+      const times = resolveShiftTimes(cell.slot, durationHours);
       const shiftDate = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
       rows.push({

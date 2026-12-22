@@ -102,10 +102,13 @@ export function AppShell({
         {children}
       </main>
 
-      <footer className="hidden border-t border-border/40 py-6 text-center md:block">
-        <p className="text-xs text-muted-foreground">
+      <footer className="border-t border-border/40 py-6 text-center">
+        <p className="hidden text-xs text-muted-foreground md:block">
           BisiCab · İZULAŞ Alsancak Limanı – Konak Saat Kulesi
         </p>
+        <Link href="/gizlilik" className="text-xs font-semibold text-muted-foreground underline md:mt-1 md:inline-block">
+          Gizlilik ve Çerez Politikası
+        </Link>
       </footer>
 
       <nav

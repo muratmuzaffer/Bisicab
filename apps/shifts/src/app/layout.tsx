@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import { DriverIdentityProvider } from '@/components/driver-identity';
+import { CookieConsent } from '@/components/cookie-consent';
 import './globals.css';
 
 const ADSENSE_CLIENT = 'ca-pub-1078922449121801';
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="font-sans">
         <DriverIdentityProvider>{children}</DriverIdentityProvider>
+        <CookieConsent />
       </body>
     </html>
   );

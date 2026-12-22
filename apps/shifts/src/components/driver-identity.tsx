@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { KeyRound, Loader2, Phone, Sparkles, User } from 'lucide-react';
 import {
@@ -46,7 +47,7 @@ export function useOptionalDriverIdentity(): DriverIdentityValue | null {
   return useContext(DriverIdentityContext);
 }
 
-const SKIP_PREFIXES = ['/yonetim', '/panel'];
+const SKIP_PREFIXES = ['/yonetim', '/panel', '/gizlilik'];
 
 function shouldSkipGate(pathname: string): boolean {
   return SKIP_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
@@ -456,6 +457,11 @@ function AuthGate({
             )}
           </div>
         </div>
+        <p className="mt-6 text-center">
+          <Link href="/gizlilik" className="text-xs font-semibold text-muted-foreground underline">
+            Gizlilik ve Çerez Politikası
+          </Link>
+        </p>
       </div>
     </div>
   );

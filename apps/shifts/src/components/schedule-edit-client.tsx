@@ -232,8 +232,8 @@ export function ScheduleEditClient({
 
   if (!allowed) {
     return (
-      <AppShell title="Vardiya yaz" subtitle="Yetkisiz">
-        <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-danger">
+      <AppShell headline="Vardiya yaz">
+        <p className="rounded-2xl bg-danger/10 px-4 py-3 text-sm font-semibold text-danger">
           Bu sayfayı yalnızca yetkili hesap kullanabilir.
         </p>
       </AppShell>
@@ -244,31 +244,15 @@ export function ScheduleEditClient({
 
   return (
     <AppShell
-      title={
-        <>
-          <span className="border-b-2 border-brand">Vardiya</span> yaz
-        </>
-      }
-      subtitle={`${formatMonthYear(activeYear, activeMonth)} · ekle / güncelle / sil`}
+      lead={formatMonthYear(activeYear, activeMonth)}
+      headline={existingSameDay ? 'Vardiyayı güncelle' : 'Vardiya ekle'}
+      note="Çizelge, değişim ve kazanç listesine anında yansır."
       maxWidth="3xl"
     >
-      <div className="animate-slide-up space-y-6">
+      <div className="space-y-6">
         <section className="card overflow-hidden">
-          <div className="border-b border-border/70 bg-white px-5 py-5 sm:px-7">
-            <div className="flex items-start gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand/25">
-                <CalendarPlus className="h-5 w-5 text-foreground" />
-              </div>
-              <div className="min-w-0">
-                <h2 className="text-lg font-bold text-foreground">
-                  {existingSameDay ? 'Vardiyayı güncelle' : 'Vardiya ekle'}
-                </h2>
-                <p className="mt-0.5 text-sm text-muted-foreground">
-                  Çizelge, değişim ve kazanç listesine anında yansır.
-                </p>
-              </div>
-            </div>
-            <p className="mt-3 text-xs text-muted-foreground">
+          <div className="border-b border-border px-4 py-4 sm:px-6">
+            <p className="text-xs text-muted-foreground">
               Aynı kişi + aynı gün → üzerine yazar · yoksa yeni satır
               {existingSameDay ? (
                 <span className="ml-2 inline-flex rounded-md bg-shift8-light px-2 py-0.5 font-semibold text-shift8-dark">
@@ -312,7 +296,7 @@ export function ScheduleEditClient({
                           'flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition',
                           active
                             ? 'bg-brand/30 font-semibold text-foreground'
-                            : 'font-medium text-foreground hover:bg-white'
+                            : 'font-medium text-foreground hover:bg-raised'
                         )}
                       >
                         <span className="truncate">{n}</span>
@@ -331,7 +315,7 @@ export function ScheduleEditClient({
                 <p className="text-sm font-semibold text-foreground">Gün</p>
                 <input
                   type="date"
-                  className="rounded-lg border border-border bg-white px-2.5 py-1 text-xs text-foreground outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                  className="rounded-lg border border-border bg-raised px-2.5 py-1 text-xs text-foreground outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
                   value={shiftDate}
                   onChange={(e) => setShiftDate(e.target.value)}
                   required
@@ -357,16 +341,16 @@ export function ScheduleEditClient({
                         setListTab(driverName ? 'driver' : 'day');
                       }}
                       className={cn(
-                        'relative flex min-w-[2.85rem] flex-col items-center rounded-xl px-2 py-2 text-center transition',
+                        'relative flex min-w-12 flex-col items-center rounded-xl px-2 py-2 text-center transition',
                         active
                           ? 'bg-brand text-foreground shadow-sm ring-1 ring-brand-deep/25'
-                          : 'bg-white text-foreground ring-1 ring-border/70 hover:bg-muted/60'
+                          : 'bg-raised text-foreground ring-1 ring-border/70 hover:bg-muted/60'
                       )}
                     >
                       <span
                         className={cn(
-                          'text-[10px] font-semibold',
-                          active ? 'text-foreground/70' : 'text-muted-foreground'
+                          'text-xs font-semibold',
+                          active ? 'text-ink' : 'text-muted-foreground'
                         )}
                       >
                         {DAY_NAMES_TR[weekday]}
@@ -376,7 +360,7 @@ export function ScheduleEditClient({
                         <span
                           className={cn(
                             'mt-1 h-1.5 w-1.5 rounded-full',
-                            active ? 'bg-foreground/70' : 'bg-shift8'
+                            active ? 'bg-black/70' : 'bg-shift8'
                           )}
                         />
                       ) : (
@@ -407,7 +391,7 @@ export function ScheduleEditClient({
                             ? is8
                               ? 'bg-shift8-light text-shift8-dark ring-shift8/35'
                               : 'bg-shift4-light text-shift4-dark ring-shift4/35'
-                            : 'bg-white text-muted-foreground ring-border hover:bg-muted/50'
+                            : 'bg-raised text-muted-foreground ring-border hover:bg-muted/50'
                         )}
                       >
                         {h}s · {formatEarningsTl(h * HOURLY_EARNINGS_TL)}
@@ -427,10 +411,10 @@ export function ScheduleEditClient({
                         type="button"
                         onClick={() => setSlot(s)}
                         className={cn(
-                          'min-w-[3.25rem] rounded-xl px-3 py-2.5 text-sm font-semibold transition ring-1',
+                          'min-w-14 rounded-xl px-3 py-2.5 text-sm font-semibold transition ring-1',
                           active
                             ? 'bg-brand/35 text-foreground ring-brand-deep/30'
-                            : 'bg-white text-muted-foreground ring-border hover:bg-muted/50'
+                            : 'bg-raised text-muted-foreground ring-border hover:bg-muted/50'
                         )}
                       >
                         {s}
@@ -491,7 +475,7 @@ export function ScheduleEditClient({
                 className={cn(
                   'rounded-lg px-3 py-1.5 text-xs font-semibold transition',
                   listTab === 'driver'
-                    ? 'bg-white text-foreground shadow-sm'
+                    ? 'bg-raised text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
@@ -503,7 +487,7 @@ export function ScheduleEditClient({
                 className={cn(
                   'rounded-lg px-3 py-1.5 text-xs font-semibold transition',
                   listTab === 'day'
-                    ? 'bg-white text-foreground shadow-sm'
+                    ? 'bg-raised text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
@@ -550,7 +534,7 @@ export function ScheduleEditClient({
                           ? is8
                             ? 'bg-shift8-light/80 ring-shift8/25'
                             : 'bg-shift4-light/80 ring-shift4/25'
-                          : 'bg-white ring-border/60'
+                          : 'bg-raised ring-border/60'
                       )}
                     >
                       <div className="min-w-0">

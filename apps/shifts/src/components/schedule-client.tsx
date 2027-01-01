@@ -32,6 +32,7 @@ import {
   formatEarningsTl,
   HOURLY_EARNINGS_TL,
 } from '@/lib/earnings';
+import { todayIsoDateIstanbul } from '@/lib/panel-utils';
 import { isMarketHiddenForUser } from '@/lib/user-restrictions';
 import type { ScheduleData, ShiftScheduleEntry, ViewMode } from '@/lib/types';
 import {
@@ -257,11 +258,25 @@ export function ScheduleClient({
     setSelectedDate(date);
   };
 
-  /** Slot saatleri aydan aya değişebildiği için gösterge, ayın kendi kayıtlarından okunur. */
-  const slotTimes = (slot: string) => {
-    const e = data?.entries.find((x) => x.slotLabel?.split(' ')[0] === slot && x.startTime && x.endTime);
-    return e ? `${e.startTime}–${e.endTime}` : null;
-  };
+  /** Görüntülenen aydaki, henüz bitmemiş ilk vardiyam. */
+  const nextShift = useMemo(() => {
+    if (!data || !myName) return null;
+    const today = todayIsoDateIstanbul();
+    const now = new Date().toLocaleTimeString('tr-TR', {
+      timeZone: 'Europe/Istanbul',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    return (
+      data.entries
+        .filter((e) => namesMatch(e.driverName, myName) && e.startTime && e.endTime)
+        .filter((e) => e.shiftDate > today || (e.shiftDate === today && formatTime(e.endTime) > now))
+        .sort((a, b) => a.shiftDate.localeCompare(b.shiftDate))[0] ?? null
+    );
+  }, [data, myName]);
+  const isViewingCurrentMonth = todayIsoDateIstanbul().startsWith(
+    `${year}-${String(month).padStart(2, '0')}-`
+  );
 
   const monthNav = (
     <MonthNavigator
@@ -273,172 +288,98 @@ export function ScheduleClient({
 
   return (
     <AppShell
-      title={
-        <>
-          <span className="border-b-2 border-brand">Bisi</span>Cab Vardiya
-        </>
+      lead={nextShift ? (nextShift.shiftDate === todayIsoDateIstanbul() ? 'Bugün' : formatDateTr(nextShift.shiftDate)) : 'Vardiya çizelgesi'}
+      headline={
+        nextShift
+          ? `${formatTime(nextShift.startTime)}–${formatTime(nextShift.endTime)}`
+          : formatMonthYear(year, month)
       }
-      subtitle="Sürücü mesai çizelgesi"
-      actions={monthNav}
+      note={
+        nextShift
+          ? `${isViewingCurrentMonth ? 'Sıradaki vardiyan' : 'Bu ayki ilk vardiyan'}: ${nextShift.slotLabel?.split(' ')[0] ?? 'vardiya'}, ${nextShift.durationHours} saat`
+          : data
+            ? 'Bu ay için yaklaşan vardiyan yok.'
+            : undefined
+      }
+      hero={
+        myName && (
+          <button
+            type="button"
+            onClick={() => setProfileOpen(true)}
+            className="glass mt-6 flex w-full items-center gap-4 rounded-2xl p-4 text-left transition hover:border-brand/50"
+          >
+            <DriverAvatar name={myName} avatarUrl={resolvedMyAvatar} size="lg" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-base font-semibold">
+                {myMonthRank
+                  ? `${formatEarningsTl(myMonthRank.row.earnings)}, ${myMonthRank.row.totalHours} saat`
+                  : myName}
+              </span>
+              <span className="block text-xs text-muted-foreground">
+                {myMonthRank
+                  ? `${formatMonthYear(year, month)}, ${myMonthRank.row.shiftCount} vardiya, sıralamada ${myMonthRank.rank}.`
+                  : 'Toplam istatistiklerini gör'}
+              </span>
+            </span>
+            <span className="shrink-0 text-xs font-semibold text-brand">
+              {needsPhoto ? 'Fotoğraf ekle' : 'Profil'}
+            </span>
+          </button>
+        )
+      }
     >
-      {/* Hero + profil özeti */}
-      <section className="mb-6 sm:mb-8">
-        <div className="card">
-          <div className="relative overflow-visible border-b border-border/70 bg-white px-5 py-5 sm:px-8 sm:py-10">
-            {myName && (
-              <button
-                type="button"
-                onClick={() => setProfileOpen(true)}
-                className={cn(
-                  'mb-5 flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition sm:mb-6',
-                  needsPhoto
-                    ? 'border-brand/50 bg-brand/10 hover:bg-brand/15'
-                    : 'border-border/70 bg-canvas/40 hover:border-brand/40 hover:bg-brand/5'
-                )}
-              >
-                <div className="relative shrink-0">
-                  <DriverAvatar name={myName} avatarUrl={resolvedMyAvatar} size="lg" />
-                  {needsPhoto && (
-                    <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-brand text-brand-dark shadow-sm">
-                      <Sparkles className="h-3.5 w-3.5" />
-                    </span>
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-base font-bold">{myName}</p>
-                  {myLifetimeStats ? (
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {EARNINGS_STATS_FROM_LABEL} · {myLifetimeStats.row.shiftCount} vardiya ·{' '}
-                      {formatEarningsTl(myLifetimeStats.row.earnings)}
-                      {needsPhoto ? ' · fotoğraf ekle' : ''}
-                    </p>
-                  ) : needsPhoto ? (
-                    <p className="mt-0.5 text-xs font-semibold text-brand-dark">
-                      Fotoğrafını ekle — sıralamada öne çık
-                    </p>
-                  ) : (
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      Profilini aç · Temmuz dahil toplam istatistiklerini gör
-                    </p>
-                  )}
-                </div>
-                <span className="shrink-0 rounded-full bg-brand/20 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-brand-dark">
-                  {needsPhoto ? 'Foto ekle' : 'Profil'}
-                </span>
-              </button>
-            )}
+      <section className="mb-6 flex flex-col gap-4 md:flex-row md:items-center">
+        {monthNav}
+        <div className="relative z-20 w-full">
+          <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+          <input
+            id="name-search"
+            type="search"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setShowSuggestions(true);
+            }}
+            onFocus={() => setShowSuggestions(true)}
+            onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
+            placeholder="Başka sürücü ara…"
+            className="input-field pl-12 pr-12"
+            autoComplete="off"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={clearLookup}
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-2 text-muted-foreground hover:bg-muted"
+              aria-label="Temizle"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
 
-            <div className="flex flex-col gap-4 sm:gap-6 lg:flex-row lg:items-end lg:justify-between">
-              <div className="max-w-md">
-                <div className="zara-eyebrow mb-4 hidden items-center gap-2 sm:inline-flex">
-                  <Sparkles className="h-3 w-3" strokeWidth={1.5} />
-                  Kişisel görünüm
-                </div>
-                <h2 className="text-xl font-normal uppercase tracking-zara sm:text-2xl">
-                  {myName ? (
-                    <>
-                      Merhaba {myName},
-                      <br />
-                      <span className="text-muted-foreground">vardiyaların burada</span>
-                    </>
-                  ) : (
-                    <>
-                      Vardiya çizelgesi
-                      <br />
-                      <span className="text-muted-foreground">günleriniz vurgulanır</span>
-                    </>
-                  )}
-                </h2>
-                <p className="mt-2 hidden text-sm text-muted-foreground sm:block">
-                  Takvimde sizin günleriniz vurgulanır. İsterseniz başka bir sürücüyü de arayabilirsiniz.
-                </p>
-              </div>
-
-              <div className="relative z-20 w-full lg:max-w-md">
-                <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  id="name-search"
-                  type="search"
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setShowSuggestions(true);
-                  }}
-                  onFocus={() => setShowSuggestions(true)}
-                  onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
-                  placeholder="Başka sürücü ara…"
-                  className="input-field pl-12 pr-12 shadow-inset"
-                  autoComplete="off"
-                />
-                {search && (
+          {showSuggestions && suggestions.length > 0 && (
+            <ul className="absolute left-0 right-0 top-full z-[100] mt-2 max-h-64 overflow-y-auto rounded-xl border border-border bg-raised py-1 shadow-elevated">
+              {suggestions.map((name) => (
+                <li key={name}>
                   <button
                     type="button"
-                    onClick={clearLookup}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-2 text-muted-foreground hover:bg-muted"
-                    aria-label="Temizle"
+                    onMouseDown={() => pickLookupName(name)}
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition hover:bg-muted"
                   >
-                    <X className="h-4 w-4" />
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/15 text-xs font-bold text-brand-light">
+                      {name.charAt(0)}
+                    </span>
+                    <span className="font-medium">{name}</span>
+                    {myName && namesMatch(name, myName) && (
+                      <span className="ml-auto rounded-full bg-brand px-2 text-xs font-bold text-ink">
+                        Sen
+                      </span>
+                    )}
                   </button>
-                )}
-
-                {showSuggestions && suggestions.length > 0 && (
-                  <ul className="absolute left-0 right-0 top-full z-[100] mt-2 max-h-64 overflow-y-auto rounded-xl border border-border bg-white py-1 shadow-elevated">
-                    {suggestions.map((name) => (
-                      <li key={name}>
-                        <button
-                          type="button"
-                          onMouseDown={() => pickLookupName(name)}
-                          className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition hover:bg-muted"
-                        >
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/15 text-xs font-bold text-brand-dark">
-                            {name.charAt(0)}
-                          </span>
-                          <span className="font-medium">{name}</span>
-                          {myName && namesMatch(name, myName) && (
-                            <span className="ml-auto rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-brand-dark">
-                              Sen
-                            </span>
-                          )}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Legend + stats */}
-          <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-3 sm:px-8 sm:py-4">
-            <div className="hidden flex-wrap gap-3 sm:flex">
-              <LegendChip kind="standard8" label={`B1 · ${slotTimes('B1') ?? '12:30–20:30'}`} />
-              <LegendChip kind="standard4" label={`F1 · ${slotTimes('F1') ?? '16:30–20:30'}`} />
-              <LegendChip kind="slotS" label="S · 08:00–16:00" />
-              <LegendChip kind="slotD" label="D · 09:30–17:30" />
-              <LegendChip kind="slotB" label="B · 12:00–16:00" />
-              <LegendChip kind="slotO" label="O · 13:30–17:30" />
-              <LegendChip kind="slotSStar" label="S* · Bayram" />
-              <LegendChip kind="slotBStar" label="B* · Bayram" />
-            </div>
-            {stats && (
-              <div className="flex flex-wrap gap-2 text-xs">
-                <span className="stat-pill">
-                  <Users className="h-3.5 w-3.5" />
-                  {stats.drivers} sürücü
-                </span>
-                <span className="stat-pill">
-                  <CalendarDays className="h-3.5 w-3.5" />
-                  {stats.total} vardiya
-                </span>
-                {activeName && stats.mine > 0 && (
-                  <span className="stat-pill bg-brand/15 text-brand-dark">
-                    <User className="h-3.5 w-3.5" />
-                    {stats.mine} vardiya · {stats.myHours} saat
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </section>
 
@@ -478,7 +419,7 @@ export function ScheduleClient({
       {data && (
         <div className="space-y-6">
           {/* View switcher */}
-          <div className="flex gap-1 rounded-2xl bg-white p-1.5 shadow-card">
+          <div className="flex gap-1 rounded-2xl bg-raised p-1.5 shadow-card">
             {([
               { id: 'calendar' as const, label: 'Takvim', icon: LayoutGrid },
               { id: 'list' as const, label: 'Liste', icon: List },
@@ -493,7 +434,7 @@ export function ScheduleClient({
                 className={cn(
                   'flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold transition',
                   view === id
-                    ? 'bg-brand-dark text-brand shadow-sm'
+                    ? 'bg-white/10 text-brand'
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 )}
               >
@@ -549,20 +490,18 @@ export function ScheduleClient({
                   <p className="text-sm text-muted-foreground">{activeName}</p>
                 </div>
                 {myShifts.length > 0 && (
-                  <span className="rounded-full bg-brand/15 px-3 py-1 text-sm font-bold text-brand-dark">
+                  <span className="rounded-full bg-brand/15 px-3 py-1 text-sm font-bold text-brand-light">
                     {myShifts.length} vardiya · {myHours} saat
                   </span>
                 )}
               </div>
 
               {myShifts.length > 0 ? (
-                <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-3">
+                <ul className="card divide-y divide-border">
                   {myShifts.map((shift) => (
-                    <div key={shift.id} className="min-w-[240px] sm:min-w-0">
-                      <ShiftCard shift={shift} highlighted />
-                    </div>
+                    <MyShiftRow key={shift.id} shift={shift} />
                   ))}
-                </div>
+                </ul>
               ) : (
                 <div className="card border-dashed p-6 text-center text-sm text-muted-foreground">
                   Bu ay için kayıtlı vardiya bulunamadı. Adınızı veya ayı kontrol edin.
@@ -578,15 +517,15 @@ export function ScheduleClient({
       )}
 
       {!loading && data && earningsRanking.length > 0 && (
-        <section className="animate-slide-up mt-8">
+        <section className="mt-8">
           <div className="card overflow-hidden">
-            <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border/70 bg-white px-5 py-6 sm:px-8">
+            <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border/70 bg-raised px-5 py-6 sm:px-8">
               <div>
-                <div className="zara-eyebrow mb-3 inline-flex items-center gap-2">
+                <div className="eyebrow mb-3 inline-flex items-center gap-2">
                   <Trophy className="h-3 w-3" strokeWidth={1.5} />
                   Kazanç sıralaması
                 </div>
-                <h2 className="text-lg font-normal uppercase tracking-zara sm:text-xl">
+                <h2 className="text-lg">
                   Kim ne kadar kazanır?
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -600,29 +539,6 @@ export function ScheduleClient({
                   · {formatMonthYear(year, month)} · en çoktan aza
                 </p>
               </div>
-              {myMonthRank && (
-                <button
-                  type="button"
-                  onClick={() => setProfileOpen(true)}
-                  className={cn(
-                    'border px-4 py-3 text-left text-sm transition',
-                    needsPhoto
-                      ? 'border-brand/50 bg-brand/10 hover:bg-brand/15'
-                      : 'border-border bg-white hover:border-brand/40'
-                  )}
-                >
-                  <p className="zara-eyebrow">
-                    {needsPhoto ? 'Fotoğrafını ekle' : `Bu ay · ${formatMonthYear(year, month)}`}
-                  </p>
-                  <p className="mt-1 text-base font-medium text-foreground">
-                    #{myMonthRank.rank} · {formatEarningsTl(myMonthRank.row.earnings)}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {myMonthRank.row.totalHours} saat · {myMonthRank.row.dayCount} gün ·{' '}
-                    {myMonthRank.row.shiftCount} vardiya
-                  </p>
-                </button>
-              )}
             </div>
 
             <ol className="divide-y divide-border/60">
@@ -642,8 +558,8 @@ export function ScheduleClient({
                   >
                     <span
                       className={cn(
-                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-black',
-                        index === 0 && 'bg-brand text-brand-dark',
+                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold',
+                        index === 0 && 'bg-brand text-ink',
                         index === 1 && 'bg-shift8-light text-shift8-dark',
                         index === 2 && 'bg-shift4-light text-shift4-dark',
                         index > 2 && 'bg-canvas text-muted-foreground'
@@ -655,12 +571,12 @@ export function ScheduleClient({
                       <button
                         type="button"
                         onClick={() => setProfileOpen(true)}
-                        className="relative shrink-0 rounded-full ring-offset-2 transition hover:ring-2 hover:ring-brand"
+                        className="relative shrink-0 rounded-full ring-offset-0 transition hover:ring-2 hover:ring-brand"
                         aria-label={rowNeedsPhoto ? 'Profil fotoğrafı ekle' : 'Profili aç'}
                       >
                         <DriverAvatar name={row.driverName} avatarUrl={rowAvatar} size="md" />
                         {rowNeedsPhoto && (
-                          <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-brand text-brand-dark">
+                          <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-brand text-ink">
                             <Sparkles className="h-3 w-3" />
                           </span>
                         )}
@@ -672,7 +588,7 @@ export function ScheduleClient({
                       <p className="truncate font-bold">
                         {row.driverName}
                         {isMe && (
-                          <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-brand-dark">
+                          <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-ink">
                             Sen
                           </span>
                         )}
@@ -688,10 +604,10 @@ export function ScheduleClient({
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-base font-black tracking-tight sm:text-lg">
+                      <p className="text-base font-bold">
                         {formatEarningsTl(row.earnings)}
                       </p>
-                      <p className="text-[11px] font-semibold text-muted-foreground">
+                      <p className="text-xs font-semibold text-muted-foreground">
                         {formatEarningsTl(HOURLY_EARNINGS_TL)}/saat
                       </p>
                     </div>
@@ -763,8 +679,8 @@ function AddToCalendar({ shifts }: { shifts: ShiftScheduleEntry[] }) {
   );
 
   return (
-    <div className="mt-4 border border-border bg-white p-4 sm:p-5">
-      <p className="zara-eyebrow">Takvime ekle</p>
+    <div className="card mt-4 p-4 sm:p-6">
+      <p className="eyebrow">Takvime ekle</p>
       <p className="mt-1.5 text-sm text-muted-foreground">
         Vardiyaların telefon takvimine eklenir, her vardiyadan 1 saat önce hatırlatılır. Çizelge
         değişirse takvimin de kendiliğinden güncellenir.
@@ -823,43 +739,6 @@ function accentClasses(kind: ShiftVisualKind): string {
   }
 }
 
-function surfaceClasses(kind: ShiftVisualKind, highlighted = false): string {
-  switch (kind) {
-    case 'standard4':
-      return highlighted ? 'border-shift4-muted bg-shift4-light/70' : 'border-shift4-muted/60 bg-shift4-light/40';
-    case 'standard8':
-      return highlighted ? 'border-shift8-muted bg-shift8-light/70' : 'border-shift8-muted/60 bg-shift8-light/40';
-    case 'slotS':
-      return highlighted ? 'border-shiftS-muted bg-shiftS-light/80' : 'border-shiftS-muted/60 bg-shiftS-light/50';
-    case 'slotD':
-      return highlighted ? 'border-shiftD-muted bg-shiftD-light/80' : 'border-shiftD-muted/60 bg-shiftD-light/50';
-    case 'slotB':
-      return highlighted ? 'border-shiftB-muted bg-shiftB-light/80' : 'border-shiftB-muted/60 bg-shiftB-light/50';
-    case 'slotO':
-      return highlighted ? 'border-shiftO-muted bg-shiftO-light/80' : 'border-shiftO-muted/60 bg-shiftO-light/50';
-    case 'slotSStar':
-      return highlighted ? 'border-shiftSStar-muted bg-shiftSStar-light/80' : 'border-shiftSStar-muted/60 bg-shiftSStar-light/50';
-    case 'slotBStar':
-      return highlighted ? 'border-shiftBStar-muted bg-shiftBStar-light/80' : 'border-shiftBStar-muted/60 bg-shiftBStar-light/50';
-  }
-}
-
-function LegendChip({ kind, label }: { kind: ShiftVisualKind; label: string }) {
-  return (
-    <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
-      <span
-        className={cn(
-          'inline-flex h-7 min-w-[2rem] items-center justify-center rounded-lg px-2 text-[11px] font-bold',
-          legendClasses(kind)
-        )}
-      >
-        {shiftKindShortLabel(kind)}
-      </span>
-      {label}
-    </span>
-  );
-}
-
 function ShiftBadge({
   entry,
   size = 'sm',
@@ -874,7 +753,7 @@ function ShiftBadge({
     <span
       className={cn(
         'inline-flex items-center font-bold',
-        size === 'md' ? 'rounded-lg px-2.5 py-1 text-xs' : 'rounded-md px-2 py-0.5 text-[10px]',
+        size === 'md' ? 'rounded-lg px-2.5 py-1 text-xs' : 'rounded-md px-2 py-0.5 text-xs',
         legendClasses(kind)
       )}
       title={entry.slotLabel ?? shiftKindLabel(kind)}
@@ -884,54 +763,28 @@ function ShiftBadge({
   );
 }
 
-function ShiftCard({
-  shift,
-  highlighted = false,
-}: {
-  shift: ShiftScheduleEntry;
-  highlighted?: boolean;
-}) {
+function MyShiftRow({ shift }: { shift: ShiftScheduleEntry }) {
   const today = isToday(shift.shiftDate);
-  const kind = getShiftVisualKind(shift.slotLabel, shift.durationHours);
 
   return (
-    <article
-      className={cn(
-        'card relative overflow-hidden p-5 transition hover:shadow-elevated',
-        highlighted && 'border-brand/30 ring-1 ring-brand/20',
-        today && 'ring-2 ring-brand/40',
-        surfaceClasses(kind, highlighted)
-      )}
-    >
-      <div className={cn('absolute left-0 top-0 h-full w-1', accentClasses(kind))} />
-      <div className="flex items-start justify-between gap-3 pl-2">
-        <div>
-          <p className="text-lg font-bold leading-tight">{formatDateTr(shift.shiftDate)}</p>
-          {!highlighted && (
-            <p className="mt-1 text-sm text-muted-foreground">{shift.driverName}</p>
-          )}
-          {shift.slotLabel && (
-            <p className="mt-0.5 text-xs font-medium text-muted-foreground">{shift.slotLabel}</p>
-          )}
-        </div>
-        <ShiftBadge entry={shift} size="md" />
+    <li className="flex items-center gap-4 px-4 py-4">
+      <ShiftBadge entry={shift} size="md" />
+      <div className="min-w-0 flex-1">
+        <p className={cn('text-base font-semibold', today && 'text-brand')}>
+          {formatDateTr(shift.shiftDate)}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {today && 'Bugün, '}
+          {durationDescription(shift.durationHours)}
+        </p>
       </div>
       {(shift.startTime || shift.endTime) && (
-        <p className="mt-3 flex items-center gap-2 pl-2 text-sm text-muted-foreground">
-          <Clock className="h-4 w-4 shrink-0" />
-          <span className="font-medium text-foreground">
-            {formatTime(shift.startTime)}
-            {shift.endTime && ` – ${formatTime(shift.endTime)}`}
-          </span>
-          <span className="text-xs">({durationDescription(shift.durationHours)})</span>
+        <p className="shrink-0 text-base font-semibold">
+          {formatTime(shift.startTime)}
+          {shift.endTime && `–${formatTime(shift.endTime)}`}
         </p>
       )}
-      {today && (
-        <span className="mt-3 ml-2 inline-flex items-center rounded-full bg-brand px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-dark">
-          Bugün
-        </span>
-      )}
-    </article>
+    </li>
   );
 }
 
@@ -949,6 +802,13 @@ function CalendarView({
   onSelectDate: (date: string) => void;
 }) {
   const selectedEntries = selectedDate ? entriesByDate.get(selectedDate) ?? [] : [];
+  const legend = useMemo(() => {
+    const all = Array.from(entriesByDate.values()).flat();
+    return SHIFT_KIND_ORDER.flatMap((kind) => {
+      const entries = all.filter((e) => getShiftVisualKind(e.slotLabel, e.durationHours) === kind);
+      return entries.length ? [{ kind, label: kindLabelWithHours(kind, entries) }] : [];
+    });
+  }, [entriesByDate]);
   const selectedDayNum = selectedDate
     ? parseInt(selectedDate.split('-')[2]!, 10)
     : null;
@@ -958,15 +818,16 @@ function CalendarView({
       {/* Month grid */}
       <div className="card overflow-hidden p-3 sm:p-4">
         <div className="mb-3 grid grid-cols-7 gap-1">
-          {WEEK_DAYS_TR_MONDAY_FIRST.map((d, i) => (
+          {WEEK_DAYS_TR_MONDAY_FIRST.map((d) => (
             <div
               key={d.short}
               className={cn(
-                'px-0.5 py-1 text-center text-[8px] font-medium uppercase leading-tight tracking-wide sm:text-[10px]',
-                i === 6 ? 'text-shift4-dark/70' : i === 5 ? 'text-shift8-dark/70' : 'text-muted-foreground'
+                'px-0.5 py-1 text-center text-xs font-medium leading-tight text-xs',
+                'text-muted-foreground'
               )}
             >
-              {d.calendar}
+              <span className="sm:hidden">{d.short}</span>
+              <span className="hidden sm:inline">{d.calendar}</span>
             </div>
           ))}
         </div>
@@ -1001,12 +862,12 @@ function CalendarView({
                 onClick={() => onSelectDate(date)}
                 className={cn(
                   'relative flex aspect-square flex-col items-center justify-start rounded-xl p-1 transition sm:rounded-2xl sm:p-1.5',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-0',
                   entries.length === 0
                     ? 'bg-canvas/80 hover:bg-muted/60'
-                    : 'bg-white hover:bg-muted/30 shadow-sm',
+                    : 'bg-raised hover:bg-muted/30 shadow-sm',
                   isWeekend && entries.length > 0 && 'bg-canvas/40',
-                  isSelected && 'ring-2 ring-brand-dark ring-offset-1',
+                  isSelected && 'ring-2 ring-brand ring-offset-0',
                   hasMine && !isSelected && 'bg-brand/10',
                   today && !isSelected && 'ring-1 ring-brand/40'
                 )}
@@ -1014,8 +875,8 @@ function CalendarView({
                 <span
                   className={cn(
                     'flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold sm:h-7 sm:w-7 sm:text-sm',
-                    today && 'bg-brand text-brand-dark',
-                    isSelected && !today && 'bg-brand-dark text-brand',
+                    today && 'bg-brand text-ink',
+                    isSelected && !today && 'bg-brand text-ink',
                     !today && !isSelected && 'text-foreground'
                   )}
                 >
@@ -1033,10 +894,10 @@ function CalendarView({
                         />
                       ))}
                       {hasMine && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-brand-dark sm:h-2 sm:w-2" title="Sizin vardiyanız" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-brand sm:h-2 sm:w-2" title="Sizin vardiyanız" />
                       )}
                     </div>
-                    <span className="hidden text-[9px] font-semibold text-muted-foreground sm:block">
+                    <span className="hidden text-xs font-semibold text-muted-foreground sm:block">
                       {entries.length}
                     </span>
                   </div>
@@ -1046,24 +907,16 @@ function CalendarView({
           })}
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border/60 pt-3 text-[11px] text-muted-foreground">
-          {SHIFT_KIND_ORDER.map((k) => (
-            <span key={k} className="inline-flex items-center gap-1.5">
-              <span className={cn('h-2 w-2 rounded-full', accentClasses(k))} />
-              {shiftKindShortLabel(k)}
-              {k === 'standard8' && ' · B1'}
-              {k === 'standard4' && ' · F1'}
-              {k === 'slotS' && ' · 08:00–16:00'}
-              {k === 'slotD' && ' · 09:30–17:30'}
-              {k === 'slotB' && ' · 12:00–16:00'}
-              {k === 'slotO' && ' · 13:30–17:30'}
-              {k === 'slotSStar' && ' · Bayram'}
-              {k === 'slotBStar' && ' · Bayram'}
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border/60 pt-3 text-xs text-muted-foreground">
+          {legend.map(({ kind, label }) => (
+            <span key={kind} className="inline-flex items-center gap-1">
+              <span className={cn('h-2 w-2 rounded-full', accentClasses(kind))} />
+              {label}
             </span>
           ))}
           {activeName && (
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-brand-dark" /> Sizin gününüz
+              <span className="h-2 w-2 rounded-full bg-brand" /> Sizin gününüz
             </span>
           )}
           <span className="ml-auto hidden sm:inline">Gün seçerek detayları görün</span>
@@ -1084,11 +937,11 @@ function CalendarView({
                 <div
                   className={cn(
                     'flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl',
-                    isToday(selectedDate) ? 'bg-brand text-brand-dark shadow-glow' : 'bg-white shadow-sm'
+                    isToday(selectedDate) ? 'bg-brand text-ink shadow-glow' : 'bg-raised shadow-sm'
                   )}
                 >
                   <span className="text-2xl font-bold leading-none">{selectedDayNum}</span>
-                  <span className="mt-0.5 text-[10px] font-bold uppercase">
+                  <span className="mt-0.5 text-xs font-bold ">
                     {DAY_NAMES_TR[new Date(selectedDate + 'T12:00:00').getDay()]}
                   </span>
                 </div>
@@ -1096,7 +949,7 @@ function CalendarView({
                   <h3 className="font-bold leading-tight">{formatDateTr(selectedDate)}</h3>
                   <p className="mt-1 text-sm text-muted-foreground">{daySummary(selectedEntries)}</p>
                   {isToday(selectedDate) && (
-                    <span className="mt-2 inline-block rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-brand-dark">
+                    <span className="mt-2 inline-block rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-ink">
                       BUGÜN
                     </span>
                   )}
@@ -1126,6 +979,17 @@ function CalendarView({
       </div>
     </div>
   );
+}
+
+/** Slot saatleri aydan aya değişebildiği için etiket, kayıtların kendi saatlerinden yazılır. */
+function kindLabelWithHours(kind: ShiftVisualKind, entries: ShiftScheduleEntry[]): string {
+  const code = entries[0]?.slotLabel?.split(' ')[0] ?? shiftKindShortLabel(kind);
+  const hours = new Set(
+    entries
+      .filter((e) => e.startTime && e.endTime)
+      .map((e) => `${formatTime(e.startTime)}–${formatTime(e.endTime)}`)
+  );
+  return hours.size === 1 ? `${code} ${Array.from(hours)[0]}` : code;
 }
 
 function daySummary(entries: ShiftScheduleEntry[]): string {
@@ -1162,17 +1026,6 @@ function DayShiftGroups({
     groups.find((g) => g.kind === kind)!.entries.push(entry);
   }
 
-  const groupLabels: Record<ShiftVisualKind, string> = {
-    slotSStar: 'S* · Bayram vardiyası',
-    slotBStar: 'B* · Bayram vardiyası',
-    slotS: 'S vardiyası · 08:00–16:00',
-    slotD: 'D vardiyası · 09:30–17:30',
-    slotB: 'B vardiyası · 12:00–16:00',
-    slotO: 'O vardiyası · 13:30–17:30',
-    standard8: 'B1 · 12:30–20:30',
-    standard4: 'F1 · 16:30–20:30',
-  };
-
   return (
     <div className="space-y-4">
       {groups
@@ -1181,7 +1034,7 @@ function DayShiftGroups({
           <ShiftKindGroup
             key={g.kind}
             kind={g.kind}
-            label={groupLabels[g.kind]}
+            label={kindLabelWithHours(g.kind, g.entries)}
             entries={g.entries}
             activeName={activeName}
           />
@@ -1205,7 +1058,7 @@ function ShiftKindGroup({
     <div>
       <div className="mb-2 flex items-center gap-2 px-1">
         <span className={cn('h-2 w-2 rounded-full', accentClasses(kind))} />
-        <span className={cn('text-xs font-bold uppercase tracking-wide', legendClasses(kind).split(' ').slice(1).join(' '))}>
+        <span className={cn('text-xs font-bold ', legendClasses(kind).split(' ').slice(1).join(' '))}>
           {label}
         </span>
         <span className="text-xs text-muted-foreground">({entries.length})</span>
@@ -1217,15 +1070,15 @@ function ShiftKindGroup({
             <li
               key={e.id}
               className={cn(
-                'flex items-center gap-3 rounded-xl border border-l-[3px] px-3 py-2.5 transition',
-                isMine ? 'border-brand/40 bg-brand/10 shadow-sm' : 'border-border/50 bg-white'
+                'flex items-center gap-3 rounded-xl border border-l-8 px-3 py-2.5 transition',
+                isMine ? 'border-brand/40 bg-brand/10 shadow-sm' : 'border-border/50 bg-raised'
               )}
               style={{ borderLeftColor: shiftAccentHex(kind) }}
             >
               <span
                 className={cn(
                   'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold',
-                  isMine ? 'bg-brand text-brand-dark' : legendClasses(kind)
+                  isMine ? 'bg-brand text-ink' : legendClasses(kind)
                 )}
               >
                 {e.driverName.charAt(0)}
@@ -1233,7 +1086,7 @@ function ShiftKindGroup({
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">
                   {e.driverName}
-                  {isMine && <span className="ml-1.5 text-xs font-bold text-brand-dark">· Siz</span>}
+                  {isMine && <span className="ml-1.5 text-xs font-bold text-brand-light">· Siz</span>}
                 </p>
                 <p className="flex items-center gap-1 text-xs text-muted-foreground">
                   <Clock className="h-3 w-3" />
@@ -1299,7 +1152,7 @@ function ListView({
             <div
               className={cn(
                 'flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl text-center',
-                isToday(date) ? 'bg-brand text-brand-dark' : 'bg-muted'
+                isToday(date) ? 'bg-brand text-ink' : 'bg-muted'
               )}
             >
               <span className="text-lg font-bold leading-none">
@@ -1311,7 +1164,7 @@ function ListView({
               <p className="text-xs text-muted-foreground">{daySummary(dayEntries)}</p>
             </div>
             {isToday(date) && (
-              <span className="ml-auto rounded-full bg-brand px-2.5 py-0.5 text-[10px] font-bold text-brand-dark">
+              <span className="ml-auto rounded-full bg-brand px-2.5 py-0.5 text-xs font-bold text-ink">
                 BUGÜN
               </span>
             )}
@@ -1336,7 +1189,7 @@ function ListView({
                       <p className="truncate font-semibold">
                         {e.driverName}
                         {isMine && (
-                          <span className="ml-2 text-xs font-bold text-brand-dark">(Siz)</span>
+                          <span className="ml-2 text-xs font-bold text-brand-light">(Siz)</span>
                         )}
                       </p>
                       <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">

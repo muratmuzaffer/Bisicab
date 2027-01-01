@@ -1,33 +1,33 @@
 import type { CSSProperties } from 'react';
 
-/** Panel yüzey token'ları — Zara: düz beyaz, ince çizgi, gölge yok. Renkler korunur. */
-export const PANEL_INK = '#000000';
-export const PANEL_INK_MUTED = 'rgba(30,30,35,0.78)';
-export const PANEL_INK_FAINT = 'rgba(30,30,35,0.45)';
-export const PANEL_GREEN = '#4DAF51';
+/** Panel yüzey token'ları — gece zemini, ince çizgi. */
+export const PANEL_INK = '#F3F6FB';
+export const PANEL_INK_MUTED = '#A3B1C9';
+export const PANEL_INK_FAINT = '#8493AD';
+export const PANEL_GREEN = '#FFC24A';
 export const PANEL_YELLOW = '#FDC70B';
 export const PANEL_ORANGE = '#FF9501';
-export const PANEL_PAGE_BG = '#FFFFFF';
+export const PANEL_PAGE_BG = '#131E32';
 
-const HAIRLINE = '#D4DDD6';
+const HAIRLINE = '#2A3852';
 
 export function panelGlass(opts: { pressed?: boolean; green?: boolean } = {}): CSSProperties {
   if (opts.pressed) {
     return {
-      background: '#F2F2EF',
+      background: '#1C2942',
       border: `1px solid ${HAIRLINE}`,
       boxShadow: 'none',
     };
   }
   if (opts.green) {
     return {
-      background: '#FFFFFF',
+      background: '#131E32',
       border: `1px solid ${PANEL_GREEN}`,
       boxShadow: 'none',
     };
   }
   return {
-    background: '#FFFFFF',
+    background: '#131E32',
     border: `1px solid ${HAIRLINE}`,
     boxShadow: 'none',
   };
@@ -36,13 +36,13 @@ export function panelGlass(opts: { pressed?: boolean; green?: boolean } = {}): C
 export function panelGlassPill(active: boolean): CSSProperties {
   if (active) {
     return {
-      background: '#FFFFFF',
-      border: `1px solid ${PANEL_INK}`,
+      background: '#131E32',
+      border: '1px solid #FFC24A',
       boxShadow: 'none',
     };
   }
   return {
-    background: '#FFFFFF',
+    background: '#131E32',
     border: `1px solid ${HAIRLINE}`,
     boxShadow: 'none',
   };

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { PageHero } from '@/components/page-hero';
 
 export const metadata: Metadata = {
   title: 'Gizlilik ve Çerez Politikası · BisiCab Vardiya',
@@ -19,14 +20,12 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export default function PrivacyPage() {
   return (
     <div className="mx-auto w-full max-w-3xl">
-      <div className="card space-y-6 p-6 sm:p-8">
-        <header className="space-y-1">
-          <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
-            Gizlilik ve Çerez Politikası
-          </h1>
-          <p className="text-xs text-muted-foreground">Son güncelleme: {UPDATED}</p>
-        </header>
-
+      <PageHero
+        variant="hero-tall"
+        headline="Gizlilik ve Çerez Politikası"
+        note={`Son güncelleme: ${UPDATED}`}
+      />
+      <div className="mt-12 space-y-6">
         <Section title="1. Veri sorumlusu">
           <p>
             Bu site (bisicab-shifts.vercel.app), İzmir Alsancak Limanı – Konak Saat Kulesi hattında

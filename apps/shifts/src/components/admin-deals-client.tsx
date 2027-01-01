@@ -150,7 +150,7 @@ export function AdminDealsClient() {
   }
 
   return (
-    <AdminShell title="Fırsat Yönetimi">
+    <AdminShell title="Fırsat Yönetimi" headline={`${requests.length} talep`}>
       {migrationHint && (
         <AdminNotice tone="error">Veritabanı tablosu eksik — {migrationHint}</AdminNotice>
       )}
@@ -160,7 +160,7 @@ export function AdminDealsClient() {
         <section className="card p-5 sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Gift className="h-5 w-5 text-brand-dark" />
+              <Gift className="h-5 w-5 text-brand-light" />
               <h2 className="font-bold">Açık / kapalı fırsatlar</h2>
             </div>
             <button type="button" className="btn-secondary text-sm" onClick={() => void loadAll()}>
@@ -219,7 +219,7 @@ export function AdminDealsClient() {
                     </div>
                     <button
                       type="button"
-                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm text-danger hover:bg-red-50"
+                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm text-danger hover:bg-danger/10"
                       disabled={busyId === row.requestId}
                       onClick={() => void deleteRequest(row.dealId, row.requestId)}
                     >

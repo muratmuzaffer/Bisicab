@@ -10,11 +10,7 @@ import { excelBoardingColumns } from '@/lib/panel-stops';
 import { formatDateTrDots, formatPriceTr, todayIsoDateIstanbul } from '@/lib/panel-utils';
 import { isPanelOnlyUser } from '@/lib/user-restrictions';
 
-const PANEL_ADMIN_TITLE = (
-  <>
-    <span className="border-b-2 border-brand">Bisi</span>cab Panel Admin
-  </>
-);
+const PANEL_ADMIN_TITLE = 'Biniş kayıtları';
 
 export function AdminBoardingsClient() {
   const identity = useOptionalDriverIdentity();
@@ -170,7 +166,7 @@ export function AdminBoardingsClient() {
     // Şef: şifre formu yok — oturumla doğrudan erişim
     if (chiefNoPassword || !bootDone) {
       return (
-        <AppShell title={PANEL_ADMIN_TITLE} subtitle="Biniş kayıtları yönetimi">
+        <AppShell headline={PANEL_ADMIN_TITLE}>
           <div className="flex flex-col items-center justify-center gap-4 py-20">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             {bootDone && chiefNoPassword && !identity?.authenticated ? (
@@ -184,20 +180,18 @@ export function AdminBoardingsClient() {
     }
 
     return (
-      <AppShell title={PANEL_ADMIN_TITLE} subtitle="Biniş kayıtları yönetimi">
+      <AppShell headline={PANEL_ADMIN_TITLE}>
         <div className="flex justify-center py-6">
           <form
             onSubmit={(e) => void handleLogin(e)}
-            className="w-full max-w-sm border border-border/70 p-8"
+            className="glass w-full max-w-sm rounded-2xl p-6"
           >
-            <p className="zara-eyebrow">BisiCab</p>
-            <h2 className="mt-3 text-sm tracking-zara-wide">Panel Admin</h2>
-            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+            <p className="text-base text-muted-foreground">
               Biniş kayıtlarını görmek için şifre girin.
             </p>
 
             <label className="mt-10 block">
-              <span className="zara-eyebrow">Şifre</span>
+              <span className="eyebrow">Şifre</span>
               <input
                 type="password"
                 className="input-field mt-1"
@@ -210,7 +204,7 @@ export function AdminBoardingsClient() {
             </label>
 
             {authError && (
-              <p className="mt-4 text-[10px] font-medium uppercase tracking-zara text-danger">
+              <p className="mt-4 text-xs font-medium text-danger">
                 {authError}
               </p>
             )}
@@ -221,7 +215,7 @@ export function AdminBoardingsClient() {
 
             <Link
               href="/panel"
-              className="zara-eyebrow mt-6 block text-center transition hover:text-foreground"
+              className="eyebrow mt-6 block text-center transition hover:text-foreground"
             >
               Panele dön
             </Link>
@@ -232,11 +226,11 @@ export function AdminBoardingsClient() {
   }
 
   return (
-    <AppShell title={PANEL_ADMIN_TITLE} subtitle="Biniş kayıtları yönetimi" maxWidth="6xl">
+    <AppShell lead={PANEL_ADMIN_TITLE} headline={`${rows.length} biniş`}>
       <div className="space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <label className="block">
-            <span className="zara-eyebrow">Tarih</span>
+            <span className="eyebrow block">Tarih</span>
             <input
               type="date"
               className="input-field mt-1 w-auto"
@@ -265,7 +259,7 @@ export function AdminBoardingsClient() {
               type="button"
               disabled={downloading}
               onClick={() => void downloadExcel()}
-              className="btn-primary px-4 py-2 text-[10px]"
+              className="btn-primary px-4 py-2 text-xs"
             >
               {downloading ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -281,7 +275,7 @@ export function AdminBoardingsClient() {
           <p className="border-l-2 border-danger px-4 py-3 text-xs text-danger">{error}</p>
         )}
 
-        <div className="overflow-x-auto border border-border/70">
+        <div className="overflow-x-auto rounded-xl border border-border">
           {loading ? (
             <div className="flex justify-center py-20">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -292,7 +286,7 @@ export function AdminBoardingsClient() {
             </p>
           ) : (
             <table className="min-w-full border-collapse text-left text-xs">
-              <thead className="bg-foreground text-[10px] font-medium uppercase tracking-zara text-white">
+              <thead className="bg-muted text-xs font-semibold text-foreground">
                 <tr>
                   <th rowSpan={2} className="border border-white/15 px-3 py-3 text-center">
                     <input
@@ -338,14 +332,14 @@ export function AdminBoardingsClient() {
                   return (
                     <tr
                       key={row.id}
-                      className={checked ? 'bg-brand/10' : 'bg-white'}
+                      className={checked ? 'bg-brand/10' : 'bg-raised'}
                     >
                       <td className="border border-border/60 px-3 py-3 text-center">
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleOne(row.id)}
-                          className="h-3.5 w-3.5 accent-foreground"
+                          className="h-3.5 w-3.5 accent-brand"
                           aria-label={`${row.personnelName} seç`}
                         />
                       </td>
@@ -366,7 +360,7 @@ export function AdminBoardingsClient() {
                       <td className="border border-border/60 px-3 py-3 text-center tabular-nums">
                         {row.children}
                       </td>
-                      <td className="border border-border/60 px-3 py-3 uppercase tracking-zara text-[10px]">
+                      <td className="border border-border/60 px-3 py-3 text-xs">
                         {row.paymentMethod}
                       </td>
                       <td className="border border-border/60 px-3 py-3 text-right tabular-nums">
@@ -379,7 +373,7 @@ export function AdminBoardingsClient() {
             </table>
           )}
         </div>
-        <p className="zara-eyebrow">
+        <p className="eyebrow">
           {rows.length} kayıt
           {selectedCount > 0 ? ` · ${selectedCount} seçili` : ''} · satır seçip sil
         </p>

@@ -420,28 +420,28 @@ export function AdminDriversClient() {
   }
 
   return (
-    <AdminShell title="Sürücü Hesapları">
+    <AdminShell title="Sürücü Hesapları" headline={`${accounts.length} sürücü`}>
       {message && <AdminNotice tone="success">{message}</AdminNotice>}
       {error && <AdminNotice tone="error">{error}</AdminNotice>}
 
-        <section className="rounded-2xl border border-amber-300 bg-amber-50 p-5">
+        <section className="rounded-2xl border border-brand/40 bg-brand/10 p-5">
           <div className="mb-1 flex items-center justify-between gap-3">
-            <h2 className="text-lg font-bold text-amber-900">
+            <h2 className="text-lg font-bold text-brand-light">
               Şifre talepleri ({passwordRequests.length})
             </h2>
             <button
               type="button"
               onClick={() => void loadAccounts()}
-              className="text-sm font-semibold text-amber-900 underline"
+              className="text-sm font-semibold text-brand-light underline"
             >
               Yenile
             </button>
           </div>
-          <p className="mb-3 text-sm text-amber-900/80">
+          <p className="mb-3 text-sm text-brand-light">
             Giriş ekranından “Şifrem yok” diyen sürücülerin adı ve numarası burada görünür.
           </p>
           {passwordRequests.length === 0 ? (
-            <p className="rounded-xl bg-white/70 px-3 py-4 text-center text-sm text-muted-foreground">
+            <p className="rounded-xl bg-raised/70 px-3 py-4 text-center text-sm text-muted-foreground">
               Açık talep yok.
             </p>
           ) : (
@@ -449,13 +449,13 @@ export function AdminDriversClient() {
               {passwordRequests.map((req) => (
                 <li
                   key={req.id}
-                  className="flex flex-col gap-2 rounded-xl bg-white/80 px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-2 rounded-xl bg-raised/80 px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div>
                     <p className="text-base font-bold text-foreground">
                       {req.driverName ?? 'İsim yazılmamış'}
                     </p>
-                    <p className="font-mono text-sm font-semibold tracking-wide text-muted-foreground">
+                    <p className="text-sm font-semibold text-muted-foreground">
                       {req.phoneDisplay}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
@@ -467,7 +467,7 @@ export function AdminDriversClient() {
                       type="button"
                       disabled={busyId === req.id}
                       onClick={() => void handleFulfillRequest(req)}
-                      className="rounded-xl bg-brand-dark px-3 py-2 text-sm font-semibold text-brand disabled:opacity-50"
+                      className="rounded-xl bg-brand px-3 py-2 text-sm font-semibold text-ink disabled:opacity-50"
                     >
                       Parola belirle
                     </button>
@@ -493,9 +493,9 @@ export function AdminDriversClient() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-border bg-white p-5 shadow-card">
+        <section className="rounded-2xl border border-border bg-raised p-5 shadow-card">
           <h2 className="mb-1 flex items-center gap-2 text-lg font-bold">
-            <Plus className="h-5 w-5 text-brand-dark" />
+            <Plus className="h-5 w-5 text-brand-light" />
             Telefon + çizelge adı + parola
           </h2>
           <p className="mb-4 text-sm text-muted-foreground">
@@ -533,7 +533,7 @@ export function AdminDriversClient() {
               Parola (sen belirle)
               <div className="mt-1.5 flex gap-2">
                 <input
-                  className="input-field font-mono tracking-wider"
+                  className="input-field "
                   value={driverPassword}
                   onChange={(e) => setDriverPassword(e.target.value)}
                   placeholder="En az 6 karakter"
@@ -563,10 +563,10 @@ export function AdminDriversClient() {
           </form>
         </section>
 
-        <section className="rounded-2xl border border-border bg-white p-5 shadow-card">
+        <section className="rounded-2xl border border-border bg-raised p-5 shadow-card">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 text-lg font-bold">
-              <UserRound className="h-5 w-5 text-brand-dark" />
+              <UserRound className="h-5 w-5 text-brand-light" />
               Kayıtlı hesaplar ({accounts.length})
             </h2>
             <button
@@ -580,7 +580,7 @@ export function AdminDriversClient() {
 
           {loading ? (
             <div className="flex justify-center py-10">
-              <Loader2 className="h-6 w-6 animate-spin text-brand-dark" />
+              <Loader2 className="h-6 w-6 animate-spin text-brand-light" />
             </div>
           ) : accounts.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">
@@ -597,7 +597,7 @@ export function AdminDriversClient() {
                     <p className="font-bold text-foreground">{row.driverName}</p>
                     <p className="text-sm text-muted-foreground">{row.phoneDisplay}</p>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <code className="rounded-lg bg-canvas px-2.5 py-1 font-mono text-sm font-bold tracking-wider text-foreground">
+                      <code className="rounded-lg bg-canvas px-2.5 py-1 text-sm font-bold text-foreground">
                         {row.passwordPlain ?? '— bilinmiyor'}
                       </code>
                       {row.passwordPlain && (
@@ -623,7 +623,7 @@ export function AdminDriversClient() {
                         {row.isActive ? 'Aktif' : 'Pasif'}
                       </span>
                       {row.passwordRequestedAt && (
-                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-800">
+                        <span className="rounded-full bg-brand/10 px-2 py-0.5 text-brand-light">
                           Şifre talebi var
                         </span>
                       )}
@@ -656,7 +656,7 @@ export function AdminDriversClient() {
                       type="button"
                       disabled={busyId === row.id}
                       onClick={() => void handleDelete(row)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-red-200 px-3 py-2 text-sm font-semibold text-danger hover:bg-red-50 disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded-xl border border-danger/40 px-3 py-2 text-sm font-semibold text-danger hover:bg-danger/10 disabled:opacity-50"
                     >
                       <Trash2 className="h-4 w-4" />
                       Sil

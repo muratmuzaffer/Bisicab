@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PageHero } from '@/components/page-hero';
 import { redirect } from 'next/navigation';
 
 export const metadata: Metadata = {
@@ -29,29 +30,28 @@ export default function LandingPage({
 
   return (
     <div className="mx-auto max-w-5xl">
-      <section className="max-w-3xl">
-        <h1 className="text-balance text-4xl font-extrabold tracking-tight sm:text-5xl">
-          Alsancak’tan Konak’a, deniz kenarından
-        </h1>
-        <p className="mt-5 text-lg leading-relaxed text-muted-foreground">
-          BisiCab, İzmir sahilinde Alsancak Limanı ile Konak Saat Kulesi arasında yolcu taşıyan
-          elektrikli, fayton tipi bir bisiklettir. Pedalı sürücü çevirir, siz körfezi seyredersiniz.
-        </p>
-        <div className="mt-7 flex flex-wrap gap-3">
-          <Link href="/guzergah" className="btn-primary">
-            Güzergâhı incele
-          </Link>
-          <Link href="/ucretler" className="btn-secondary">
-            Ücretlere bak
-          </Link>
-        </div>
-      </section>
+      <PageHero
+        variant="hero-tall"
+        className="max-w-3xl"
+        headline="Alsancak’tan Konak’a, deniz kenarından"
+        note="BisiCab, İzmir sahilinde Alsancak Limanı ile Konak Saat Kulesi arasında yolcu taşıyan elektrikli, fayton tipi bir bisiklettir. Pedalı sürücü çevirir, siz körfezi seyredersiniz."
+        actions={
+          <>
+            <Link href="/guzergah" className="btn-primary">
+              Güzergâhı incele
+            </Link>
+            <Link href="/ucretler" className="btn-secondary">
+              Ücretlere bak
+            </Link>
+          </>
+        }
+      />
 
-      <section className="mt-14">
-        <h2 className="text-2xl font-bold tracking-tight">Yol boyunca</h2>
-        <ol className="mt-5 border-l-4 border-brand">
+      <section className="mt-16">
+        <h2 className="text-2xl font-bold ">Yol boyunca</h2>
+        <ol className="ml-2 mt-6 border-l-2 border-brand">
           {STOPS.map(([name, text]) => (
-            <li key={name} className="py-3 pl-5">
+            <li key={name} className="relative py-4 pl-6 before:absolute before:-left-2 before:top-5 before:h-4 before:w-4 before:-translate-x-px before:rounded-full before:bg-foreground before:shadow-glow before:content-['']">
               <h3 className="font-bold">{name}</h3>
               <p className="mt-1 max-w-2xl leading-relaxed text-muted-foreground">{text}</p>
             </li>
@@ -61,7 +61,7 @@ export default function LandingPage({
 
       <section className="mt-14 grid gap-8 md:grid-cols-2">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Neden bisiklet?</h2>
+          <h2 className="text-2xl font-bold ">Neden bisiklet?</h2>
           <p className="mt-3 leading-relaxed text-muted-foreground">
             Kordon, arabayla geçip gidilecek bir yer değil. Bisiklet yürümekten hızlı, arabadan
             yavaştır: meydanları, eski binaları ve vapurları görecek vaktiniz olur. Elektrik desteği
@@ -70,7 +70,7 @@ export default function LandingPage({
           </p>
         </div>
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Gününüzü planlayın</h2>
+          <h2 className="text-2xl font-bold ">Gününüzü planlayın</h2>
           <p className="mt-3 leading-relaxed text-muted-foreground">
             Sabah Kemeraltı’nda başlayıp öğleden sonra sahile çıkmak ya da gün batımını Kordon’da
             yakalamak mümkün.{' '}

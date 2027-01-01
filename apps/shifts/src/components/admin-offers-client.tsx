@@ -37,7 +37,7 @@ function statusClass(status: string): string {
     return 'rounded-full bg-shift8-light px-2 py-0.5 text-xs font-bold text-shift8-dark';
   }
   if (status === 'sold') {
-    return 'rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700';
+    return 'rounded-full bg-danger/10 px-2 py-0.5 text-xs font-bold text-danger';
   }
   return 'rounded-full bg-muted px-2 py-0.5 text-xs font-bold text-muted-foreground';
 }
@@ -240,14 +240,14 @@ export function AdminOffersClient() {
   }
 
   return (
-    <AdminShell title="Pazar Yönetimi" maxWidth="max-w-6xl">
+    <AdminShell title="Pazar Yönetimi" headline={`${listings.length} ilan`} maxWidth="max-w-6xl">
       {message && <AdminNotice tone="success">{message}</AdminNotice>}
       {error && <AdminNotice tone="error">{error}</AdminNotice>}
 
-        <section className="rounded-2xl bg-white p-6 shadow-card">
+        <section className="card p-4 sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Store className="h-5 w-5 text-brand-dark" />
+              <Store className="h-5 w-5 text-brand-light" />
               <h2 className="text-lg font-bold">İlanlar</h2>
               <span className="rounded-full bg-canvas px-2.5 py-0.5 text-xs font-bold text-muted-foreground">
                 {listings.length}
@@ -273,7 +273,7 @@ export function AdminOffersClient() {
           ) : (
             <div className="overflow-x-auto rounded-xl border border-border">
               <table className="w-full min-w-[780px] text-left text-sm">
-                <thead className="bg-canvas/80 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                <thead className="bg-canvas/80 text-xs font-bold text-muted-foreground">
                   <tr>
                     <th className="px-3 py-2.5">Satıcı / vardiya</th>
                     <th className="px-3 py-2.5">Durum</th>
@@ -312,12 +312,12 @@ export function AdminOffersClient() {
                                 onChange={(e) => setEditPrice(e.target.value)}
                                 className="w-28 rounded-lg border border-border px-2 py-1.5 text-sm font-bold outline-none focus:border-brand"
                               />
-                              <p className="text-[10px] text-muted-foreground">
+                              <p className="text-xs text-muted-foreground">
                                 max {formatPrice(maxPrice)}
                               </p>
                             </div>
                           ) : (
-                            <span className="font-black">{formatPrice(listing.minPrice)}</span>
+                            <span className="font-bold">{formatPrice(listing.minPrice)}</span>
                           )}
                         </td>
                         <td className="px-3 py-3 text-xs text-muted-foreground">
@@ -336,7 +336,7 @@ export function AdminOffersClient() {
                                   type="button"
                                   onClick={() => handleSavePrice(listing)}
                                   disabled={savingListingId === listing.id}
-                                  className="inline-flex items-center gap-1 rounded-lg bg-brand-dark px-2.5 py-1.5 text-xs font-bold text-brand disabled:opacity-50"
+                                  className="inline-flex items-center gap-1 rounded-lg bg-brand px-2.5 py-1.5 text-xs font-bold text-ink disabled:opacity-50"
                                 >
                                   {savingListingId === listing.id ? (
                                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -357,7 +357,7 @@ export function AdminOffersClient() {
                               <button
                                 type="button"
                                 onClick={() => startEditPrice(listing)}
-                                className="inline-flex items-center gap-1 rounded-lg border border-brand/40 bg-brand/10 px-2.5 py-1.5 text-xs font-bold text-brand-dark"
+                                className="inline-flex items-center gap-1 rounded-lg border border-brand/40 bg-brand/10 px-2.5 py-1.5 text-xs font-bold text-brand-light"
                               >
                                 <Pencil className="h-3.5 w-3.5" />
                                 Fiyat
@@ -367,7 +367,7 @@ export function AdminOffersClient() {
                               type="button"
                               onClick={() => handleDeleteListing(listing)}
                               disabled={deletingListingId === listing.id}
-                              className="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-xs font-bold text-danger transition hover:bg-red-50 disabled:opacity-50"
+                              className="inline-flex items-center gap-1 rounded-lg border border-border bg-raised px-2.5 py-1.5 text-xs font-bold text-danger transition hover:bg-danger/10 disabled:opacity-50"
                             >
                               {deletingListingId === listing.id ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -387,10 +387,10 @@ export function AdminOffersClient() {
           )}
         </section>
 
-        <section className="rounded-2xl bg-white p-6 shadow-card">
+        <section className="card p-4 sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Gavel className="h-5 w-5 text-brand-dark" />
+              <Gavel className="h-5 w-5 text-brand-light" />
               <h2 className="text-lg font-bold">Teklifler</h2>
               <span className="rounded-full bg-canvas px-2.5 py-0.5 text-xs font-bold text-muted-foreground">
                 {offers.length}
@@ -408,7 +408,7 @@ export function AdminOffersClient() {
           ) : (
             <div className="overflow-x-auto rounded-xl border border-border">
               <table className="w-full min-w-[720px] text-left text-sm">
-                <thead className="bg-canvas/80 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                <thead className="bg-canvas/80 text-xs font-bold text-muted-foreground">
                   <tr>
                     <th className="px-3 py-2.5">Zaman</th>
                     <th className="px-3 py-2.5">Teklif</th>
@@ -424,7 +424,7 @@ export function AdminOffersClient() {
                       <td className="whitespace-nowrap px-3 py-3 text-xs text-muted-foreground">
                         {formatWhen(row.createdAt)}
                       </td>
-                      <td className="px-3 py-3 font-black">{formatPrice(row.amount)}</td>
+                      <td className="px-3 py-3 font-bold">{formatPrice(row.amount)}</td>
                       <td className="px-3 py-3 font-semibold">{row.bidderName}</td>
                       <td className="px-3 py-3">
                         <p className="font-semibold">{row.sellerName}</p>
@@ -451,7 +451,7 @@ export function AdminOffersClient() {
                           type="button"
                           onClick={() => handleDeleteOffer(row)}
                           disabled={deletingOfferId === row.offerId}
-                          className="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-xs font-bold text-danger transition hover:bg-red-50 disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-lg border border-border bg-raised px-2.5 py-1.5 text-xs font-bold text-danger transition hover:bg-danger/10 disabled:opacity-50"
                         >
                           {deletingOfferId === row.offerId ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />

@@ -163,18 +163,18 @@ export function AvatarCropper({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-end justify-center bg-surface/70 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+      className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6"
       role="presentation"
     >
       <div
-        className="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-elevated sm:rounded-3xl sm:p-6"
+        className="w-full max-w-md rounded-t-3xl bg-raised p-5 shadow-elevated sm:rounded-3xl sm:p-6"
         role="dialog"
         aria-modal="true"
         aria-label="Profil fotoğrafını kırp"
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
-            <p className="zara-eyebrow">Fotoğraf</p>
+            <p className="eyebrow">Fotoğraf</p>
             <h2 className="mt-1 text-lg font-bold">Kırp ve ayarla</h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
               Sürükle · yakınlaştır · yuvarlak alanda nasıl görüneceğini seç
@@ -260,13 +260,13 @@ export function AvatarCropper({
               <RotateCcw className="h-4 w-4" />
             </button>
           </div>
-          <p className="text-center text-[11px] text-muted-foreground">
+          <p className="text-center text-xs text-muted-foreground">
             Boyut: {Math.round(zoom * 100)}%
           </p>
         </div>
 
         {error && (
-          <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-center text-xs font-medium text-danger">
+          <p className="mt-3 rounded-xl bg-danger/10 px-3 py-2 text-center text-xs font-medium text-danger">
             {error}
           </p>
         )}
@@ -284,7 +284,7 @@ export function AvatarCropper({
             type="button"
             disabled={busy || !natural}
             onClick={() => void exportCrop()}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-bold text-brand-dark disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-bold text-ink disabled:opacity-50"
           >
             {busy ? (
               <Loader2 className="h-4 w-4 animate-spin" />

@@ -16,13 +16,14 @@ export default function PricingPage() {
   const { FLAT_FEE, FLAT_DISTANCE_KM, PER_KM_FEE } = PRICING;
   return (
     <Article
-      title="Yolculuk ücreti nasıl hesaplanır?"
+      lead="Başlangıç ücreti"
+      title={tl(FLAT_FEE)}
       intro={`İlk ${km(FLAT_DISTANCE_KM)} için ücret sabittir: ${tl(FLAT_FEE)}. Sonrasında her kilometre için ${tl(PER_KM_FEE)} eklenir.`}
     >
       <h2>Örnek yolculuklar</h2>
       <table className="w-full text-left">
         <thead>
-          <tr className="border-b-2 border-foreground">
+          <tr className="border-b border-border text-xs text-muted-foreground">
             <th className="py-2">Mesafe</th>
             <th className="py-2 text-right">Ücret</th>
           </tr>

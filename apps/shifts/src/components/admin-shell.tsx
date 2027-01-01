@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, type FormEvent, type ReactNode } from 'react';
+import { NightBackdrop } from '@/components/night-backdrop';
+import { PageHero } from '@/components/page-hero';
 import { cn } from '@/lib/utils';
 
 const ADMIN_NAV = [
@@ -52,16 +54,14 @@ export function AdminLogin({
   backLabel?: string;
 }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-white px-6 py-16">
-      <form onSubmit={onSubmit} className="w-full max-w-sm border border-border/70 p-8">
-        <p className="zara-eyebrow">BisiCab</p>
-        <h1 className="mt-3 text-sm tracking-zara-wide">{title}</h1>
-        {description && (
-          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{description}</p>
-        )}
+    <div className="relative isolate px-4 pb-12">
+      <NightBackdrop />
+      <form onSubmit={onSubmit} className="mx-auto max-w-lg">
+        <PageHero variant="hero-alone" lead="BisiCab yönetim" headline={title} note={description} />
 
-        <label className="mt-10 block">
-          <span className="zara-eyebrow">Şifre</span>
+        <div className="glass mt-6 rounded-2xl p-6">
+        <label className="block">
+          <span className="eyebrow">Şifre</span>
           <input
             type="password"
             value={password}
@@ -74,21 +74,22 @@ export function AdminLogin({
         </label>
 
         {error && (
-          <p className="mt-4 text-[10px] font-medium uppercase tracking-zara text-danger">
+          <p className="mt-4 text-xs font-medium text-danger">
             {error}
           </p>
         )}
 
-        <button type="submit" className="btn-primary mt-8 w-full">
+        <button type="submit" className="btn-primary mt-6 w-full">
           Giriş
         </button>
 
         <Link
           href={backHref}
-          className="zara-eyebrow mt-6 block text-center transition hover:text-foreground"
+          className="eyebrow mt-6 block text-center transition hover:text-foreground"
         >
           {backLabel}
         </Link>
+        </div>
       </form>
     </div>
   );
@@ -96,52 +97,52 @@ export function AdminLogin({
 
 export function AdminShell({
   title,
+  headline,
   maxWidth = 'max-w-5xl',
   children,
 }: {
   title: string;
+  /** Sayfanın ana bilgisi (ör. "17 sürücü"); yoksa başlığın kendisi büyük yazılır. */
+  headline?: string;
   maxWidth?: string;
   children: ReactNode;
 }) {
   const pathname = usePathname();
 
   return (
-    <div className="min-h-screen bg-white">
-      <header className="sticky top-0 z-30 border-b border-border/70 bg-white">
-        <div
-          className={cn(
-            'mx-auto flex flex-wrap items-end justify-between gap-x-8 gap-y-4 px-5 py-4 sm:px-6',
-            maxWidth
-          )}
+    <div className="relative isolate min-h-screen">
+      <NightBackdrop compact />
+      <header className="sticky top-2 z-30 px-2 sm:px-4">
+        <nav
+          className="glass scrollbar-hide mx-auto flex max-w-6xl gap-1 overflow-x-auto rounded-2xl p-1"
+          aria-label="Yönetim menüsü"
         >
-          <div>
-            <p className="zara-eyebrow">BisiCab Yönetim</p>
-            <h1 className="mt-1 text-sm tracking-zara-wide">{title}</h1>
-          </div>
-          <nav className="-mb-px flex flex-wrap items-center gap-x-6 gap-y-2">
-            {ADMIN_NAV.map((item) => {
-              const active =
-                item.href === '/yonetim' ? pathname === item.href : pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    'border-b-2 pb-2 text-[10px] font-medium uppercase tracking-zara transition',
-                    active
-                      ? 'border-brand text-foreground'
-                      : 'border-transparent text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
+          {ADMIN_NAV.map((item) => {
+            const active =
+              item.href === '/yonetim' ? pathname === item.href : pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'flex min-h-10 flex-1 items-center justify-center rounded-lg px-2 text-xs transition sm:text-sm',
+                  active
+                    ? 'bg-white/10 font-semibold text-brand'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
       </header>
 
-      <main className={cn('mx-auto space-y-6 px-5 py-8 sm:px-6', maxWidth)}>{children}</main>
+      <main className={cn('mx-auto px-4 pb-12 sm:px-6', maxWidth)}>
+        <PageHero lead={headline ? title : undefined} headline={headline ?? title} />
+        <div className="mt-8 space-y-6">{children}</div>
+      </main>
     </div>
   );
 }
@@ -158,13 +159,13 @@ export function AdminSection({
   children: ReactNode;
 }) {
   return (
-    <section className="border border-border/70 p-5 sm:p-6">
+    <section className="card p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xs tracking-zara-wide">{title}</h2>
+        <h2 className="text-lg">{title}</h2>
         {action}
       </div>
       {description && (
-        <p className="mt-3 max-w-2xl text-xs leading-relaxed text-muted-foreground">
+        <p className="mt-2 max-w-2xl text-base text-muted-foreground">
           {description}
         </p>
       )}
@@ -183,7 +184,7 @@ export function AdminNotice({
   return (
     <p
       className={cn(
-        'border-l-2 bg-white px-4 py-3 text-xs leading-relaxed',
+        'rounded-2xl border bg-raised px-4 py-4 text-base',
         tone === 'success' && 'border-shift8 text-foreground',
         tone === 'error' && 'border-danger text-danger',
         tone === 'info' && 'border-border text-muted-foreground'

@@ -97,12 +97,12 @@ export function ProfileSheet({
   return (
     <>
       <div
-        className="fixed inset-0 z-[70] flex items-end justify-center bg-surface/60 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+        className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6"
         onClick={cropSrc ? undefined : onClose}
         role="presentation"
       >
         <div
-          className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 shadow-elevated sm:rounded-3xl sm:p-6"
+          className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-raised p-5 shadow-elevated sm:rounded-3xl sm:p-6"
           onClick={(e) => e.stopPropagation()}
           role="dialog"
           aria-modal="true"
@@ -110,7 +110,7 @@ export function ProfileSheet({
         >
           <div className="mb-5 flex items-start justify-between gap-3">
             <div>
-              <p className="zara-eyebrow">Profil</p>
+              <p className="eyebrow">Profil</p>
               <h2 className="mt-1 text-lg font-bold">{driverName}</h2>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {asOfLabel ?? `${EARNINGS_STATS_FROM_LABEL} toplam`}
@@ -134,7 +134,7 @@ export function ProfileSheet({
                   type="button"
                   disabled={uploading}
                   onClick={() => inputRef.current?.click()}
-                  className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-white text-foreground shadow-sm transition hover:bg-brand disabled:opacity-60"
+                  className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-raised text-foreground shadow-sm transition hover:bg-brand disabled:opacity-60"
                   aria-label="Fotoğraf yükle"
                 >
                   {uploading ? (
@@ -159,11 +159,11 @@ export function ProfileSheet({
                 onClick={() => inputRef.current?.click()}
                 className="flex w-full max-w-xs flex-col items-center gap-1 rounded-2xl border border-brand/40 bg-brand/10 px-4 py-3 text-center transition hover:bg-brand/20 disabled:opacity-60"
               >
-                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-dark">
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-light">
                   <Sparkles className="h-4 w-4" />
                   Fotoğrafını ekle
                 </span>
-                <span className="text-[11px] leading-snug text-muted-foreground">
+                <span className="text-xs leading-snug text-muted-foreground">
                   Kırp, büyüt ve yuvarlak alanda konumlandır
                 </span>
               </button>
@@ -175,13 +175,13 @@ export function ProfileSheet({
               <p className="text-xs text-muted-foreground">Bu profili görüntülüyorsunuz</p>
             )}
             {error && (
-              <p className="rounded-xl bg-red-50 px-3 py-2 text-center text-xs font-medium text-danger">
+              <p className="rounded-xl bg-danger/10 px-3 py-2 text-center text-xs font-medium text-danger">
                 {error}
               </p>
             )}
           </div>
 
-          <p className="mt-5 text-center text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="mt-5 text-center text-xs font-semibold text-muted-foreground">
             {asOfLabel ?? EARNINGS_STATS_FROM_LABEL}
           </p>
           <div className="mt-2 grid grid-cols-2 gap-2">
@@ -208,7 +208,7 @@ export function ProfileSheet({
           </div>
 
           {stats && (
-            <p className="mt-4 text-center text-[11px] text-muted-foreground">
+            <p className="mt-4 text-center text-xs text-muted-foreground">
               Temmuz’dan bugüne · {formatEarningsTl(HOURLY_EARNINGS_TL)}/saat
               {stats.doublePayHours > 0 ? ` · ${stats.doublePayHours}s çift mesai` : ''}
             </p>
@@ -218,7 +218,7 @@ export function ProfileSheet({
             <button
               type="button"
               onClick={onLogout}
-              className="mt-5 w-full rounded-xl border border-border px-4 py-3 text-sm font-semibold text-danger transition hover:bg-red-50"
+              className="mt-5 w-full rounded-xl border border-border px-4 py-3 text-sm font-semibold text-danger transition hover:bg-danger/10"
             >
               Çıkış yap
             </button>
@@ -251,9 +251,9 @@ function StatTile({
     <div className="rounded-2xl border border-border/60 bg-canvas/50 px-3 py-3 text-center">
       <div className="mb-1 flex items-center justify-center gap-1 text-muted-foreground">
         {icon}
-        <span className="text-[10px] font-bold uppercase tracking-wide">{label}</span>
+        <span className="text-xs font-bold ">{label}</span>
       </div>
-      <p className="text-sm font-black tracking-tight sm:text-base">{value}</p>
+      <p className="text-sm font-bold sm:text-base">{value}</p>
     </div>
   );
 }

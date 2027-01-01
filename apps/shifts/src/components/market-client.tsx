@@ -181,27 +181,11 @@ export function MarketClient({
 
   return (
     <AppShell
-      title={
-        <>
-          <span className="border-b-2 border-brand">Vardiya</span> Pazarı
-        </>
-      }
-      subtitle={`${formatMonthYear(year, month)} · ${openCount} açık ilan`}
+      lead="Para dosttan kazanılır"
+      headline={`${openCount} açık ilan`}
+      note={`${formatMonthYear(year, month)}. İhtiyacın olmayan vardiyayı taban fiyatla panoya as, arkadaşların teklif versin.`}
     >
-      <div className="animate-slide-up space-y-5">
-        <section className={styles.hero}>
-          <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.22em] text-muted-foreground">
-            BisiCab · Vardiya Pazarı
-          </p>
-          <h2 className={styles.heroTitle}>
-            Para <span className={styles.heroAccent}>dosttan</span> kazanılır
-          </h2>
-          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            İhtiyacın olmayan vardiyayı taban fiyatla panoya as; arkadaşların teklif versin.
-            İlanlar en geç vardiyadan {MARKET_CLOSE_BEFORE_SHIFT_HOURS} saat önce kapanır.
-          </p>
-        </section>
-
+      <div className="space-y-6">
         <section className="grid gap-3 sm:grid-cols-3">
           <HowStep
             step="1"
@@ -221,10 +205,10 @@ export function MarketClient({
         </section>
 
         <section className="card overflow-hidden">
-          <div className="flex flex-col gap-4 border-b border-border/70 bg-white px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+          <div className="flex flex-col gap-4 border-b border-border/70 bg-raised px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
             <div className="flex items-start gap-3">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand/20">
-                <Store className="h-5 w-5 text-brand-dark" />
+                <Store className="h-5 w-5 text-brand-light" />
               </div>
               <div>
                 <h3 className="text-lg font-bold">İlan ver</h3>
@@ -257,7 +241,7 @@ export function MarketClient({
               </p>
             )}
             {error && (
-              <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-danger">
+              <p className="rounded-xl bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
                 {error}
               </p>
             )}
@@ -275,17 +259,17 @@ export function MarketClient({
 
         <section className="space-y-3">
           <div className={styles.ruleBanner} role="note">
-            <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+            <Clock className="mt-0.5 h-5 w-5 shrink-0 text-brand-light" />
             <div>
               <p className="font-bold">
                 İlanlar vardiya saatinden {MARKET_CLOSE_BEFORE_SHIFT_HOURS} saat önce kapanır
               </p>
-              <p className="mt-0.5 text-sm leading-relaxed text-amber-900/80">
+              <p className="mt-0.5 text-sm leading-relaxed text-brand-light">
                 Seçtiğin panoda kalma süresi ne olursa olsun, teklifler en geç vardiya
                 başlangıcından {MARKET_CLOSE_BEFORE_SHIFT_HOURS} saat önce kesilir. Son teklif
                 veren alır; teklif yoksa ilan kapanır.
               </p>
-              <p className="mt-1.5 text-sm font-semibold leading-relaxed text-amber-950">
+              <p className="mt-1.5 text-sm font-semibold leading-relaxed text-brand-light">
                 Tavan fiyat: 4 saat {formatPrice(MARKET_MAX_PRICE_4H)} · 8 saat{' '}
                 {formatPrice(MARKET_MAX_PRICE_8H)}. Teklifler aynı olamaz; her artış en az{' '}
                 {MARKET_OFFER_STEP} ₺.
@@ -303,8 +287,8 @@ export function MarketClient({
                   className={cn(
                     'shrink-0 rounded-full px-3.5 py-2 text-xs font-bold transition',
                     filter === item.id
-                      ? 'bg-brand-dark text-brand'
-                      : 'bg-white text-muted-foreground ring-1 ring-border hover:bg-muted'
+                      ? 'bg-brand text-ink'
+                      : 'bg-raised text-muted-foreground ring-1 ring-border hover:bg-muted'
                   )}
                 >
                   {item.label}
@@ -318,14 +302,14 @@ export function MarketClient({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="İsim, tarih veya vardiya ara…"
-                className="input-field bg-white py-2.5 pl-9 text-sm"
+                className="input-field bg-raised py-2.5 pl-9 text-sm"
               />
             </label>
           </div>
 
           <div className={styles.board}>
             {boardListings.length === 0 ? (
-              <div className="rounded-2xl border-2 border-dashed border-black/10 bg-white/40 py-14 text-center">
+              <div className="rounded-2xl border-2 border-dashed border-border bg-raised/40 py-14 text-center">
                 <p className="text-sm font-semibold text-foreground/80">
                   {listings.length === 0 ? 'Panoda henüz ilan yok.' : 'Bu filtreye uyan ilan yok.'}
                 </p>
@@ -366,7 +350,7 @@ export function MarketClient({
 function HowStep({ step, title, text }: { step: string; title: string; text: string }) {
   return (
     <div className={styles.howCard}>
-      <p className="text-[11px] font-black uppercase tracking-wider text-brand-deep">Adım {step}</p>
+      <p className="text-xs font-bold text-brand-deep">Adım {step}</p>
       <p className="mt-1 text-sm font-bold">{title}</p>
       <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{text}</p>
     </div>
@@ -494,7 +478,7 @@ function ListingForm({
             <button
               type="button"
               onClick={() => setManual((prev) => !prev)}
-              className="text-xs font-semibold text-brand-dark underline underline-offset-2"
+              className="text-xs font-semibold text-brand-light underline underline-offset-2"
             >
               {manual ? 'Çizelgeden seç' : 'Elle gir'}
             </button>
@@ -507,20 +491,20 @@ function ListingForm({
               type="date"
               value={manualDate}
               onChange={(e) => setManualDate(e.target.value)}
-              className="input-field bg-white text-sm"
+              className="input-field bg-raised text-sm"
               aria-label="Vardiya tarihi"
             />
             <input
               value={manualSlot}
               onChange={(e) => setManualSlot(e.target.value)}
               placeholder="Örn: F1 veya 16:30–20:30"
-              className="input-field bg-white text-sm"
+              className="input-field bg-raised text-sm"
               aria-label="Vardiya etiketi"
             />
             <select
               value={manualDuration}
               onChange={(e) => setManualDuration(Number(e.target.value) === 4 ? 4 : 8)}
-              className="input-field bg-white text-sm"
+              className="input-field bg-raised text-sm"
               aria-label="Vardiya süresi"
             >
               <option value={4}>4 saat</option>
@@ -544,7 +528,7 @@ function ListingForm({
                       'w-full rounded-xl border px-3 py-2.5 text-left transition',
                       selected
                         ? 'border-brand bg-brand/15 shadow-glow'
-                        : 'border-border bg-white hover:border-brand/40'
+                        : 'border-border bg-raised hover:border-brand/40'
                     )}
                   >
                     <p className="text-sm font-semibold">{formatDateTr(shift.shiftDate)}</p>
@@ -576,7 +560,7 @@ function ListingForm({
             value={price}
             onChange={(e) => setPrice(e.target.value)}
             placeholder={`Örn: ${Math.min(250, formMaxPrice)}`}
-            className="input-field bg-white"
+            className="input-field bg-raised"
           />
           <p className="mt-1.5 text-xs text-muted-foreground">
             Tavan: {formatPrice(formMaxPrice)} ({formDuration === 4 ? '4' : '8'} saat). Teklifler bu
@@ -594,7 +578,7 @@ function ListingForm({
             value={formatIbanDisplay(iban)}
             onChange={(e) => setIban(normalizeIban(e.target.value))}
             placeholder={IBAN_PLACEHOLDER}
-            className="input-field bg-white font-mono text-sm tracking-wide"
+            className="input-field bg-raised text-sm "
             autoComplete="off"
             spellCheck={false}
             required
@@ -617,7 +601,7 @@ function ListingForm({
             const v = e.target.value;
             setBoardHours(v === 'shift' ? 'shift' : Number(v));
           }}
-          className="input-field bg-white"
+          className="input-field bg-raised"
         >
           {BOARD_DURATION_OPTIONS.map((opt) => (
             <option key={String(opt.value)} value={String(opt.value)}>
@@ -658,7 +642,7 @@ function ListingForm({
           onChange={(e) => setNote(e.target.value)}
           rows={2}
           placeholder="Kısa açıklama…"
-          className="input-field resize-none bg-white"
+          className="input-field resize-none bg-raised"
         />
       </div>
 
@@ -687,8 +671,8 @@ function IbanCopyRow({
     return (
       <div
         className={cn(
-          'rounded-lg border border-dashed border-amber-300/80 bg-amber-50/80 text-amber-950',
-          compact ? 'px-2 py-1.5 text-[10px] font-semibold' : 'px-3 py-2.5 text-xs font-semibold'
+          'rounded-lg border border-dashed border-brand/40 bg-brand/10 text-brand-light',
+          compact ? 'px-2 py-1.5 text-xs font-semibold' : 'px-3 py-2.5 text-xs font-semibold'
         )}
       >
         IBAN girilmemiş — satıcı eklemeli
@@ -712,21 +696,21 @@ function IbanCopyRow({
       type="button"
       onClick={handleCopy}
       className={cn(
-        'relative z-10 flex w-full items-center gap-1.5 rounded-lg border border-black/10 bg-white/50 text-left transition hover:bg-white/80 active:scale-[0.99]',
+        'relative z-10 flex w-full items-center gap-1.5 rounded-lg border border-border bg-raised/50 text-left transition hover:bg-raised/80 active:scale-[0.99]',
         compact ? 'px-2 py-1.5' : 'px-3 py-2.5'
       )}
       title="IBAN kopyala"
     >
       <span className="min-w-0 flex-1">
         {!compact && (
-          <span className="mb-0.5 block text-[10px] font-bold uppercase tracking-wide opacity-55">
+          <span className="mb-0.5 block text-xs font-bold opacity-55">
             IBAN
           </span>
         )}
         <span
           className={cn(
-            'block font-mono font-bold leading-tight tracking-wide',
-            compact ? 'truncate text-[10px]' : 'break-all text-xs sm:text-sm'
+            'block font-bold leading-tight ',
+            compact ? 'truncate text-xs' : 'break-all text-xs sm:text-sm'
           )}
         >
           {display}
@@ -734,8 +718,8 @@ function IbanCopyRow({
       </span>
       <span
         className={cn(
-          'inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-[10px] font-bold',
-          copied ? 'bg-shift8 text-white' : 'bg-black/10'
+          'inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs font-bold',
+          copied ? 'bg-shift8 text-ink' : 'bg-black/10'
         )}
       >
         {copied ? <CheckCircle2 className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -763,11 +747,20 @@ function ListingCard({
 
   return (
     <li>
-      <button
-        type="button"
+      {/* İçinde "Kopyala" düğmesi olduğu için <button> değil: düğme içinde düğme geçersizdir. */}
+      <div
+        role="button"
+        tabIndex={0}
         onClick={onOpen}
+        onKeyDown={(e) => {
+          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            onOpen();
+          }
+        }}
         className={cn(
           styles.listingCard,
+          'cursor-pointer',
           'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
           (sold || cancelled) && styles.listingCardMuted
         )}
@@ -788,7 +781,7 @@ function ListingCard({
               style={{ color: tone.text }}
             >
               <span
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-black text-white"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold text-ink"
                 style={{ backgroundColor: tone.bar }}
               >
                 {listing.sellerName.charAt(0)}
@@ -799,7 +792,7 @@ function ListingCard({
           <div className="flex shrink-0 flex-col items-end gap-1.5">
             <span
               className={cn(
-                'inline-flex rounded-lg px-2.5 py-1 text-xs font-black text-white',
+                'inline-flex rounded-lg px-2.5 py-1 text-xs font-bold text-ink',
                 listing.durationHours === 4 ? 'bg-shift4' : 'bg-shift8'
               )}
             >
@@ -807,10 +800,10 @@ function ListingCard({
             </span>
             <span
               className={cn(
-                'rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide',
-                open && 'bg-white/80 text-shift8-dark',
-                sold && 'bg-red-100 text-red-700',
-                cancelled && 'bg-white/70 text-muted-foreground'
+                'rounded-full px-2 py-0.5 text-xs font-bold ',
+                open && 'bg-raised/80 text-shift8-dark',
+                sold && 'bg-danger/10 text-danger',
+                cancelled && 'bg-raised/70 text-muted-foreground'
               )}
             >
               {open ? 'Açık' : sold ? 'Satıldı' : 'Kapandı'}
@@ -842,7 +835,7 @@ function ListingCard({
         <div className="mx-4 mb-1 ml-5 grid grid-cols-2 gap-2 rounded-xl bg-canvas/70 p-3">
           <div>
             <p className={styles.metaLabel}>{sold ? 'Satış fiyatı' : 'Taban fiyat'}</p>
-            <p className="mt-1 text-lg font-black tracking-tight text-foreground">
+            <p className="mt-1 text-lg font-bold text-foreground">
               {formatPrice(sold ? (listing.soldPrice ?? listing.minPrice) : listing.minPrice)}
             </p>
           </div>
@@ -863,7 +856,7 @@ function ListingCard({
               </>
             ) : latest ? (
               <>
-                <p className="mt-1 text-lg font-black tracking-tight text-brand-dark">
+                <p className="mt-1 text-lg font-bold text-brand-light">
                   {formatPrice(latest.amount)}
                 </p>
                 <p className="flex items-center gap-1 truncate text-xs font-semibold text-muted-foreground">
@@ -884,19 +877,19 @@ function ListingCard({
 
         <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/60 px-4 py-2.5 pl-5">
           {open ? (
-            <p className="text-[11px] font-semibold text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               Kapanış · <span className="text-foreground">{deadlineLabel}</span>
             </p>
           ) : (
-            <p className="text-[11px] font-semibold text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               {sold ? 'Satış tamamlandı' : 'Süre doldu'}
             </p>
           )}
-          <span className="text-[11px] font-bold" style={{ color: tone.bar }}>
+          <span className="text-xs font-bold" style={{ color: tone.bar }}>
             Detay →
           </span>
         </div>
-      </button>
+      </div>
     </li>
   );
 }
@@ -1208,14 +1201,14 @@ function ListingDetail({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p
-                className="text-[10px] font-bold uppercase tracking-wide"
+                className="text-xs font-bold "
                 style={{ color: sellerTone.text }}
               >
                 Satıcı
               </p>
               <div className="mt-0.5 flex flex-wrap items-center gap-2">
                 <span
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black text-white"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold text-ink"
                   style={{ backgroundColor: sellerTone.bar }}
                 >
                   {listing.sellerName.charAt(0)}
@@ -1225,7 +1218,7 @@ function ListingDetail({
                 </p>
                 <span
                   className={cn(
-                    'inline-flex shrink-0 rounded-lg px-2.5 py-0.5 text-xs font-black text-white',
+                    'inline-flex shrink-0 rounded-lg px-2.5 py-0.5 text-xs font-bold text-ink',
                     listing.durationHours === 4 ? 'bg-shift4' : 'bg-shift8'
                   )}
                 >
@@ -1235,7 +1228,7 @@ function ListingDetail({
               <div className="mt-3 flex items-center gap-3">
                 <div
                   className={styles.dateBadge}
-                  style={{ backgroundColor: '#fff', color: sellerTone.text }}
+                  style={{ backgroundColor: '#0e1727', color: sellerTone.text }}
                 >
                   <span className={styles.dateDay}>{dateParts.day}</span>
                   <span className={styles.dateMonth}>{dateParts.month.slice(0, 3)}</span>
@@ -1252,7 +1245,7 @@ function ListingDetail({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl p-2 text-muted-foreground transition hover:bg-white/70"
+              className="rounded-xl p-2 text-muted-foreground transition hover:bg-raised/70"
               aria-label="Kapat"
             >
               <X className="h-5 w-5" />
@@ -1260,38 +1253,38 @@ function ListingDetail({
           </div>
 
           <div className="mt-4 grid grid-cols-3 gap-2">
-            <div className="rounded-2xl bg-white/80 px-3 py-3">
-              <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+            <div className="rounded-2xl bg-raised/80 px-3 py-3">
+              <p className="text-xs font-bold text-muted-foreground">
                 Taban fiyat
               </p>
-              <p className="mt-1 text-base font-black">{formatPrice(listing.minPrice)}</p>
+              <p className="mt-1 text-base font-bold">{formatPrice(listing.minPrice)}</p>
             </div>
-            <div className="rounded-2xl bg-white/80 px-3 py-3">
-              <p className="text-[10px] font-bold uppercase tracking-wide text-brand-dark/70">
+            <div className="rounded-2xl bg-raised/80 px-3 py-3">
+              <p className="text-xs font-bold text-brand-light">
                 Son teklif
               </p>
-              <p className="mt-1 truncate text-base font-black text-brand-dark">
+              <p className="mt-1 truncate text-base font-bold text-brand-light">
                 {latest ? formatPrice(latest.amount) : '—'}
               </p>
               {latest && (
-                <p className="mt-0.5 truncate text-[11px] font-semibold text-brand-dark/70">
+                <p className="mt-0.5 truncate text-xs font-semibold text-brand-light">
                   {latest.bidderName}
                 </p>
               )}
             </div>
-            <div className="rounded-2xl bg-white/80 px-3 py-3">
-              <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+            <div className="rounded-2xl bg-raised/80 px-3 py-3">
+              <p className="text-xs font-bold text-muted-foreground">
                 Kapanış
               </p>
-              <p className="mt-1 text-xs font-black leading-snug">{deadlineLabel}</p>
-              <p className="mt-1 text-[10px] font-semibold text-muted-foreground">
+              <p className="mt-1 text-xs font-bold leading-snug">{deadlineLabel}</p>
+              <p className="mt-1 text-xs font-semibold text-muted-foreground">
                 max. vardiya −{MARKET_CLOSE_BEFORE_SHIFT_HOURS}s
               </p>
             </div>
           </div>
 
           {listing.status === 'open' && latest && (
-            <p className="mt-3 rounded-xl bg-brand/10 px-3 py-2 text-xs font-semibold text-brand-dark">
+            <p className="mt-3 rounded-xl bg-brand/10 px-3 py-2 text-xs font-semibold text-brand-light">
               Şu an önde: {latest.bidderName} — süre dolunca vardiya ona geçer.
             </p>
           )}
@@ -1302,16 +1295,16 @@ function ListingDetail({
               <form
                 onSubmit={handleSaveIbanOnly}
                 noValidate
-                className="space-y-2 rounded-xl border border-brand/30 bg-white/80 p-3"
+                className="space-y-2 rounded-xl border border-brand/30 bg-raised/80 p-3"
               >
-                <label className="block text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                <label className="block text-xs font-bold text-muted-foreground">
                   Ödeme IBAN’ı
                 </label>
                 <input
                   value={formatIbanDisplay(editIban)}
                   onChange={(e) => setEditIban(normalizeIban(e.target.value))}
                   placeholder={IBAN_PLACEHOLDER}
-                  className="input-field bg-white font-mono text-sm tracking-wide"
+                  className="input-field bg-raised text-sm "
                   autoComplete="off"
                   spellCheck={false}
                 />
@@ -1341,7 +1334,7 @@ function ListingDetail({
                   setError('');
                   setSuccess('');
                 }}
-                className="text-xs font-bold text-brand-dark underline underline-offset-2"
+                className="text-xs font-bold text-brand-light underline underline-offset-2"
               >
                 IBAN ekle
               </button>
@@ -1370,7 +1363,7 @@ function ListingDetail({
           )}
 
           {error && (
-            <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-danger">
+            <p className="rounded-xl bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
               {error}
             </p>
           )}
@@ -1389,7 +1382,7 @@ function ListingDetail({
             >
               <div className="flex items-center justify-between gap-2">
                 <p className="flex items-center gap-2 text-sm font-bold">
-                  <Pencil className="h-4 w-4 text-brand-dark" />
+                  <Pencil className="h-4 w-4 text-brand-light" />
                   İlanı düzenle
                 </p>
                 <button
@@ -1406,24 +1399,24 @@ function ListingDetail({
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  <label className="mb-1.5 block text-xs font-bold text-muted-foreground">
                     Vardiya tarihi
                   </label>
                   <input
                     type="date"
                     value={editDate}
                     onChange={(e) => setEditDate(e.target.value)}
-                    className="input-field bg-white text-sm"
+                    className="input-field bg-raised text-sm"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  <label className="mb-1.5 block text-xs font-bold text-muted-foreground">
                     Süre
                   </label>
                   <select
                     value={editDuration}
                     onChange={(e) => setEditDuration(Number(e.target.value) === 4 ? 4 : 8)}
-                    className="input-field bg-white text-sm"
+                    className="input-field bg-raised text-sm"
                   >
                     <option value={4}>4 saat</option>
                     <option value={8}>8 saat</option>
@@ -1432,20 +1425,20 @@ function ListingDetail({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                <label className="mb-1.5 block text-xs font-bold text-muted-foreground">
                   Slot / etiket
                 </label>
                 <input
                   value={editSlot}
                   onChange={(e) => setEditSlot(e.target.value)}
                   placeholder="Örn: F1 veya 16:30–20:30"
-                  className="input-field bg-white text-sm"
+                  className="input-field bg-raised text-sm"
                 />
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  <label className="mb-1.5 block text-xs font-bold text-muted-foreground">
                     Taban fiyat (₺)
                   </label>
                   <input
@@ -1456,21 +1449,21 @@ function ListingDetail({
                     step="1"
                     value={editPrice}
                     onChange={(e) => setEditPrice(e.target.value)}
-                    className="input-field bg-white text-sm"
+                    className="input-field bg-raised text-sm"
                   />
-                  <p className="mt-1 text-[11px] text-muted-foreground">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     Tavan {formatPrice(marketMaxPrice(editDuration))}
                   </p>
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  <label className="mb-1.5 block text-xs font-bold text-muted-foreground">
                     IBAN
                   </label>
                   <input
                     value={formatIbanDisplay(editIban)}
                     onChange={(e) => setEditIban(normalizeIban(e.target.value))}
                     placeholder={IBAN_PLACEHOLDER}
-                    className="input-field bg-white font-mono text-sm tracking-wide"
+                    className="input-field bg-raised text-sm "
                     autoComplete="off"
                     spellCheck={false}
                   />
@@ -1478,7 +1471,7 @@ function ListingDetail({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                <label className="mb-1.5 block text-xs font-bold text-muted-foreground">
                   Panoda kalma süresi
                 </label>
                 <select
@@ -1487,7 +1480,7 @@ function ListingDetail({
                     const v = e.target.value;
                     setEditBoardHours(v === 'shift' ? 'shift' : Number(v));
                   }}
-                  className="input-field bg-white text-sm"
+                  className="input-field bg-raised text-sm"
                 >
                   {BOARD_DURATION_OPTIONS.map((opt) => (
                     <option key={String(opt.value)} value={String(opt.value)}>
@@ -1495,7 +1488,7 @@ function ListingDetail({
                     </option>
                   ))}
                 </select>
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   Yeni kapanış:{' '}
                   {formatListingDeadline({
                     shiftDate: editDate,
@@ -1512,7 +1505,7 @@ function ListingDetail({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                <label className="mb-1.5 block text-xs font-bold text-muted-foreground">
                   Not
                 </label>
                 <textarea
@@ -1520,7 +1513,7 @@ function ListingDetail({
                   onChange={(e) => setEditNote(e.target.value)}
                   rows={2}
                   placeholder="Kısa açıklama…"
-                  className="input-field resize-none bg-white text-sm"
+                  className="input-field resize-none bg-raised text-sm"
                 />
               </div>
 
@@ -1562,7 +1555,7 @@ function ListingDetail({
                       <div className="flex items-center gap-2">
                         <p className="truncate text-sm font-bold">{offer.bidderName}</p>
                         {index === 0 && listing.status === 'open' && (
-                          <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-brand-dark">
+                          <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-ink">
                             Son
                           </span>
                         )}
@@ -1574,13 +1567,13 @@ function ListingDetail({
                       )}
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-black">{formatPrice(offer.amount)}</span>
+                      <span className="text-sm font-bold">{formatPrice(offer.amount)}</span>
                       {isSeller && listing.status === 'open' && (
                         <button
                           type="button"
                           onClick={() => handleAccept(offer)}
                           disabled={acceptingId === offer.id}
-                          className="inline-flex items-center gap-1 rounded-lg bg-shift8 px-2.5 py-1.5 text-xs font-bold text-white transition hover:bg-shift8-dark disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-lg bg-shift8 px-2.5 py-1.5 text-xs font-bold text-ink transition hover:bg-shift8-dark disabled:opacity-50"
                         >
                           {acceptingId === offer.id ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1607,7 +1600,7 @@ function ListingDetail({
                     setError('');
                     setSuccess('');
                   }}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-brand/40 bg-brand/10 px-4 py-3 text-sm font-semibold text-brand-dark transition hover:bg-brand/20"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-brand/40 bg-brand/10 px-4 py-3 text-sm font-semibold text-brand-light transition hover:bg-brand/20"
                 >
                   <Pencil className="h-4 w-4" />
                   {listing.status === 'sold' ? 'IBAN ekle / düzelt' : 'Düzenle'}
@@ -1619,7 +1612,7 @@ function ListingDetail({
                 onClick={handleRemove}
                 disabled={loading}
                 className={cn(
-                  'inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-white px-4 py-3 text-sm font-semibold text-danger transition hover:bg-red-50 disabled:opacity-50',
+                  'inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-raised px-4 py-3 text-sm font-semibold text-danger transition hover:bg-danger/10 disabled:opacity-50',
                   editing && 'sm:col-span-2'
                 )}
               >
@@ -1635,14 +1628,14 @@ function ListingDetail({
           <form
             onSubmit={handleOffer}
             noValidate
-            className="shrink-0 space-y-3 border-t border-border/70 bg-white px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+            className="shrink-0 space-y-3 border-t border-border/70 bg-raised px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
           >
             <div className="flex items-center justify-between gap-2">
               <p className="flex items-center gap-2 text-sm font-bold">
                 <Coins className="h-4 w-4 text-muted-foreground" />
                 Teklif ver
               </p>
-              <p className="text-[11px] font-semibold text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 {formatPrice(minRequired)} – {formatPrice(maxPrice)} · +{MARKET_OFFER_STEP} ₺
               </p>
             </div>

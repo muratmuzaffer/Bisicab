@@ -85,7 +85,7 @@ export function PanelPicker({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/25 sm:items-center sm:p-6">
+    <div className="fixed inset-0 z-[60] flex items-stretch justify-center bg-black/70 sm:items-center sm:p-6">
       <div
         className="flex h-full w-full max-w-md flex-col overflow-hidden sm:h-[min(720px,90vh)] "
         style={{ background: PANEL_PAGE_BG }}
@@ -97,31 +97,31 @@ export function PanelPicker({
         <header
           className="relative z-20 flex shrink-0 items-center gap-3 px-5 py-3.5"
           style={{
-            background: '#FFFFFF',
+            background: PANEL_PAGE_BG,
             backdropFilter: 'blur(36px) saturate(200%) brightness(1.01)',
             WebkitBackdropFilter: 'blur(36px) saturate(200%) brightness(1.01)',
-            borderBottom: '0.5px solid rgba(255,255,255,0.65)',
-            boxShadow: '0 0 0 0.5px rgba(0,0,0,0.04), inset 0 -0.5px 0 rgba(0,0,0,0.05)',
+            borderBottom: '0.5px solid #2A3852',
+            boxShadow: 'none',
           }}
         >
           <button
             type="button"
             onClick={onClose}
             aria-label="Geri"
-            className="flex h-10 w-10 shrink-0 items-center justify-center "
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
             style={panelGlass()}
           >
-            <ChevronLeft className="h-[18px] w-[18px]" strokeWidth={2.75} color={PANEL_INK} />
+            <ChevronLeft className="h-4 w-4" strokeWidth={2.75} color={PANEL_INK} />
           </button>
           <div className="min-w-0 flex-1">
             <p
-              className="mb-0.5 text-[10px] font-extrabold uppercase tracking-[0.07em]"
+              className="mb-0.5 text-xs font-bold "
               style={{ color: PANEL_INK_MUTED }}
             >
               {label}
             </p>
             <h2
-              className="truncate text-lg font-black tracking-tight"
+              className="truncate text-lg font-bold "
               style={{ color: PANEL_INK }}
             >
               {focused?.name ?? title}
@@ -131,12 +131,12 @@ export function PanelPicker({
             <div
               className="flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1"
               style={{
-                background: 'rgba(77,175,81,0.10)',
-                border: '0.5px solid rgba(77,175,81,0.22)',
+                background: 'rgba(255,194,74,0.10)',
+                border: '0.5px solid rgba(255,194,74,0.22)',
               }}
             >
               <Check size={11} strokeWidth={3} color={PANEL_GREEN} />
-              <span className="text-[11px] font-extrabold" style={{ color: PANEL_GREEN }}>
+              <span className="text-xs font-bold" style={{ color: PANEL_GREEN }}>
                 Seçili
               </span>
             </div>
@@ -152,8 +152,8 @@ export function PanelPicker({
               height: ITEM_H,
               background:
                 'linear-gradient(to right, transparent 0%, rgba(255,255,255,0.055) 20%, rgba(255,255,255,0.055) 80%, transparent 100%)',
-              borderTop: '0.5px solid rgba(77,175,81,0.10)',
-              borderBottom: '0.5px solid rgba(77,175,81,0.10)',
+              borderTop: '0.5px solid rgba(255,194,74,0.10)',
+              borderBottom: '0.5px solid rgba(255,194,74,0.10)',
             }}
           />
 
@@ -211,10 +211,10 @@ export function PanelPicker({
                         width: isActive ? 11 : 7,
                         height: isActive ? 11 : 7,
                         borderRadius: '50%',
-                        background: isActive ? PANEL_GREEN : 'rgba(0,0,0,0.22)',
+                        background: isActive ? PANEL_GREEN : '#3A4A68',
                         flexShrink: 0,
                         boxShadow: isActive
-                          ? '0 0 0 3px rgba(77,175,81,0.18), 0 0 0 6px rgba(77,175,81,0.06)'
+                          ? '0 0 0 3px rgba(255,194,74,0.18), 0 0 0 6px rgba(255,194,74,0.06)'
                           : 'none',
                         transition: 'all 0.36s cubic-bezier(0.34,1.56,0.64,1)',
                       }}
@@ -223,7 +223,7 @@ export function PanelPicker({
                       <span
                         aria-hidden
                         className="inline-flex shrink-0 gap-0.5 leading-none"
-                        style={{ fontSize: isActive ? 14 : 11 }}
+                        style={{ fontSize: isActive ? 16 : 12 }}
                       >
                         {emojiChars.map((e, i) => (
                           <span key={i}>{e}</span>
@@ -233,7 +233,7 @@ export function PanelPicker({
                     <span
                       className="min-w-0 flex-1 truncate"
                       style={{
-                        fontSize: isActive ? 18 : 14,
+                        fontSize: isActive ? 24 : 16,
                         fontWeight: isActive ? 900 : 700,
                         color: isActive ? PANEL_GREEN : PANEL_INK,
                         letterSpacing: isActive ? '-0.015em' : '-0.005em',
@@ -253,13 +253,13 @@ export function PanelPicker({
           </div>
 
           <div
-            className="pointer-events-none absolute inset-x-0 top-0 z-[4] h-[72px]"
+            className="pointer-events-none absolute inset-x-0 top-0 z-[4] h-16"
             style={{
               background: `linear-gradient(to bottom, ${PANEL_PAGE_BG} 0%, transparent 100%)`,
             }}
           />
           <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-[4] h-[72px]"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-[4] h-16"
             style={{
               background: `linear-gradient(to top, ${PANEL_PAGE_BG} 0%, transparent 100%)`,
             }}
@@ -270,14 +270,14 @@ export function PanelPicker({
           className="relative z-20 shrink-0 px-5 pt-3.5"
           style={{
             paddingBottom: 'max(22px, env(safe-area-inset-bottom))',
-            background: '#FFFFFF',
-            boxShadow: '0 0 0 0.5px rgba(0,0,0,0.04), inset 0 0.5px 0 rgba(255,255,255,0.88)',
+            background: PANEL_PAGE_BG,
+            boxShadow: 'none',
           }}
         >
           <button
             type="button"
             onClick={confirm}
-            className="flex h-14 w-full items-center justify-center gap-2 rounded-full text-base font-extrabold text-white"
+            className="flex h-14 w-full items-center justify-center gap-2 rounded-xl text-base font-semibold text-ink"
             style={{ background: PANEL_GREEN, boxShadow: PANEL_PRIMARY_SHADOW }}
           >
             <Check size={17} strokeWidth={2.75} />
@@ -306,10 +306,10 @@ export function PassengerStepper({
 }) {
   return (
     <div>
-      <div className="flex items-center gap-3 px-4 py-[11px]">
-        <span className="w-7 shrink-0 text-center text-[1.375rem] leading-none">{emoji}</span>
+      <div className="flex items-center gap-3 px-4 py-3">
+        <span className="w-7 shrink-0 text-center text-2xl leading-none">{emoji}</span>
         <span
-          className="flex-1 text-[15px] font-extrabold tracking-tight"
+          className="flex-1 text-base font-bold "
           style={{ color: PANEL_INK }}
         >
           {label}
@@ -322,7 +322,7 @@ export function PassengerStepper({
             onClick={() => onChange(Math.max(0, value - 1))}
           />
           <span
-            className="w-[22px] text-center text-xl font-black tabular-nums transition-colors"
+            className="w-6 text-center text-xl font-bold tabular-nums transition-colors"
             style={{ color: value > 0 ? PANEL_INK : PANEL_INK_FAINT }}
           >
             {value}
@@ -338,7 +338,7 @@ export function PassengerStepper({
         <div
           className="h-px"
           style={{
-            background: 'rgba(60,60,67,0.065)',
+            background: '#0E1727',
             marginLeft: 56,
             marginRight: 16,
           }}
@@ -371,7 +371,7 @@ function CircleBtn({
         color: disabled ? PANEL_INK_FAINT : '#FFF',
         boxShadow: disabled
           ? 'none'
-          : '0 0 0 0.5px rgba(0,0,0,0.07), 0 2px 8px rgba(77,175,81,0.26), inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -0.5px 0 rgba(0,0,0,0.10)',
+          : '0 0 0 0.5px rgba(0,0,0,0.07), 0 2px 8px rgba(255,194,74,0.26), inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -0.5px 0 rgba(0,0,0,0.10)',
       }}
     >
       {minus ? <Minus size={17} strokeWidth={2.75} /> : <Plus size={17} strokeWidth={2.75} />}
@@ -393,18 +393,18 @@ export function RouteField({
     <button
       type="button"
       onClick={onClick}
-      className="flex min-h-[60px] w-full items-center gap-3 rounded-full px-5 py-3 text-left transition active:scale-[0.985]"
+      className="flex min-h-14 w-full items-center gap-3 rounded-full px-5 py-3 text-left transition active:scale-[0.985]"
       style={panelGlass({ green: filled })}
     >
       <div className="min-w-0 flex-1">
         <p
-          className="mb-1 text-[11px] font-extrabold uppercase tracking-[0.06em]"
+          className="mb-1 text-xs font-bold "
           style={{ color: filled ? PANEL_GREEN : PANEL_INK_MUTED }}
         >
           {label}
         </p>
         <p
-          className={cn('truncate text-[17px]', filled ? 'font-extrabold' : 'font-bold')}
+          className={cn('truncate text-base', filled ? 'font-bold' : 'font-bold')}
           style={{ color: filled ? PANEL_INK : PANEL_INK_FAINT }}
         >
           {value ?? 'Seçiniz'}
@@ -424,7 +424,7 @@ export type { PanelStop };
 
 export function CloseToast({ onClose }: { onClose: () => void }) {
   return (
-    <button type="button" onClick={onClose} className="rounded-full p-1 hover:bg-black/5">
+    <button type="button" onClick={onClose} className="rounded-full p-1 hover:bg-white/5">
       <X className="h-4 w-4" />
     </button>
   );
@@ -443,7 +443,7 @@ export function PanelSectionLabel({
         {icon}
       </span>
       <span
-        className="text-[11px] font-extrabold uppercase tracking-[0.04em]"
+        className="text-xs font-bold "
         style={{ color: PANEL_INK_MUTED }}
       >
         {text}

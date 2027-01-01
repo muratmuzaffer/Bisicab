@@ -10,6 +10,8 @@ import {
   type ReactNode,
 } from 'react';
 import Link from 'next/link';
+import { NightBackdrop } from '@/components/night-backdrop';
+import { PageHero } from '@/components/page-hero';
 import { usePathname } from 'next/navigation';
 import { KeyRound, Loader2, Phone, Sparkles, User } from 'lucide-react';
 import {
@@ -226,7 +228,7 @@ export function DriverIdentityProvider({
     <DriverIdentityContext.Provider value={value}>
       {checking && !skip ? (
         <div className="flex min-h-screen items-center justify-center bg-mesh">
-          <Loader2 className="h-8 w-8 animate-spin text-brand-dark" />
+          <Loader2 className="h-8 w-8 animate-spin text-brand-light" />
         </div>
       ) : showGate ? (
         <AuthGate onAuthed={onAuthed} />
@@ -328,51 +330,27 @@ function AuthGate({
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10">
-      <div
-        className="pointer-events-none absolute inset-0"
-        aria-hidden
-        style={{
-          background:
-            'radial-gradient(ellipse 90% 55% at 50% -5%, rgba(245,197,24,0.35), transparent 55%), radial-gradient(ellipse 45% 35% at 0% 100%, rgba(5,150,105,0.12), transparent 50%), radial-gradient(ellipse 40% 30% at 100% 80%, rgba(14,165,233,0.1), transparent 45%), linear-gradient(180deg, #fffdf5 0%, #f4f6f8 100%)',
-        }}
-      />
-      <div
-        className="pointer-events-none absolute inset-0 opacity-[0.35]"
-        aria-hidden
-        style={{
-          backgroundImage:
-            'radial-gradient(rgba(15,23,42,0.06) 1px, transparent 1px)',
-          backgroundSize: '22px 22px',
-        }}
-      />
-
-      <div className="relative w-full max-w-md animate-slide-up">
-        <div className="mb-7 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand shadow-glow">
-            <Sparkles className="h-7 w-7 text-brand-dark" />
-          </div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-muted-foreground">
-            BisiCab Vardiya
-          </p>
-          <h1 className="mt-2 text-2xl font-normal uppercase tracking-zara-wide text-foreground">
-            {mode === 'login' ? 'Hoş geldin' : 'Hesap oluştur'}
-          </h1>
-          <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
-            {mode === 'login'
+    <div className="relative isolate min-h-screen px-4 pb-12">
+      <NightBackdrop />
+      <div className="mx-auto max-w-lg">
+        <PageHero
+          variant="hero-alone"
+          headline={mode === 'login' ? 'Sürücü girişi' : 'Hesap oluştur'}
+          note={
+            mode === 'login'
               ? 'Telefon ve parolanla giriş yap.'
-              : 'Tam adın ve telefonunla kayıt talebi gönder; yönetici hesabını açar.'}
-          </p>
-        </div>
+              : 'Tam adın ve telefonunla kayıt talebi gönder; yönetici hesabını açar.'
+          }
+        />
 
-        <div className="overflow-hidden border border-border bg-white">
-          <div className="grid grid-cols-2 border-b border-border">
+        <div className="glass mt-6 overflow-hidden rounded-2xl">
+          <div className="grid grid-cols-2 gap-1 p-1">
             <button
               type="button"
               onClick={() => switchMode('login')}
-              className={`px-3 py-3.5 text-[11px] font-medium uppercase tracking-zara transition ${
+              className={`min-h-12 rounded-lg px-4 text-base font-semibold transition ${
                 mode === 'login'
-                  ? 'bg-foreground text-white'
+                  ? 'bg-white/10 text-brand'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -381,9 +359,9 @@ function AuthGate({
             <button
               type="button"
               onClick={() => switchMode('register')}
-              className={`px-3 py-3.5 text-[11px] font-medium uppercase tracking-zara transition ${
+              className={`min-h-12 rounded-lg px-4 text-base font-semibold transition ${
                 mode === 'register'
-                  ? 'bg-foreground text-white'
+                  ? 'bg-white/10 text-brand'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -391,9 +369,9 @@ function AuthGate({
             </button>
           </div>
 
-          <div className="p-5 sm:p-7">
+          <div className="p-4 pt-2 sm:p-6">
             {error && (
-              <div className="mb-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-danger">{error}</div>
+              <div className="mb-4 rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">{error}</div>
             )}
             {info && (
               <div className="mb-4 rounded-xl bg-shift8-light px-3 py-2 text-sm text-shift8-dark">
@@ -405,7 +383,7 @@ function AuthGate({
               <form onSubmit={handleLogin} className="space-y-4">
                 <label className="block text-sm font-bold">
                   <span className="mb-2 flex items-center gap-2">
-                    <Phone className="h-4 w-4 text-brand-dark" />
+                    <Phone className="h-4 w-4 text-brand-light" />
                     Telefon
                   </span>
                   <input
@@ -420,7 +398,7 @@ function AuthGate({
                 </label>
                 <label className="block text-sm font-bold">
                   <span className="mb-2 flex items-center gap-2">
-                    <KeyRound className="h-4 w-4 text-brand-dark" />
+                    <KeyRound className="h-4 w-4 text-brand-light" />
                     Parola
                   </span>
                   <input
@@ -435,7 +413,7 @@ function AuthGate({
                 <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border/70 bg-canvas/50 px-3 py-3">
                   <input
                     type="checkbox"
-                    className="h-4 w-4 accent-brand-dark"
+                    className="h-4 w-4 accent-brand"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
                   />
@@ -464,7 +442,7 @@ function AuthGate({
                 </div>
                 <label className="block text-sm font-bold">
                   <span className="mb-2 flex items-center gap-2">
-                    <User className="h-4 w-4 text-brand-dark" />
+                    <User className="h-4 w-4 text-brand-light" />
                     Tam adın (çizelgedeki)
                   </span>
                   <input
@@ -478,7 +456,7 @@ function AuthGate({
                 </label>
                 <label className="block text-sm font-bold">
                   <span className="mb-2 flex items-center gap-2">
-                    <Phone className="h-4 w-4 text-brand-dark" />
+                    <Phone className="h-4 w-4 text-brand-light" />
                     Telefon
                   </span>
                   <input

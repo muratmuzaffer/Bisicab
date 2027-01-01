@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CookieConsent } from '@/components/cookie-consent';
+import { NightBackdrop } from '@/components/night-backdrop';
 import { PUBLIC_NAV } from '@/lib/public-pages';
 
 const ADSENSE_CLIENT = 'ca-pub-1078922449121801';
@@ -16,7 +17,8 @@ const CONSENT_SCRIPT = `(function(){var c=null;try{c=localStorage.getItem('bisic
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-canvas">
+    <div className="relative isolate flex min-h-screen flex-col">
+      <NightBackdrop />
       <script dangerouslySetInnerHTML={{ __html: CONSENT_SCRIPT }} />
       <script
         async
@@ -24,24 +26,21 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         crossOrigin="anonymous"
       />
 
-      <header className="bg-surface text-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
-          <Link href="/" className="py-2 text-xl font-extrabold tracking-tight">
-            <span className="text-brand">Bisi</span>Cab
+      <header className="z-40 px-2 pt-2 sm:px-4">
+        <div className="glass mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 rounded-2xl p-2 pl-4">
+          <Link href="/" className="text-lg font-bold">
+            BisiCab
           </Link>
           {/* Bilerek <a>: tam sayfa yüklenir, reklam betiği sürücü bölümüne taşınmaz. */}
-          <a
-            href="/cizelge"
-            className="rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-brand-dark hover:bg-brand-light md:order-last"
-          >
+          <a href="/cizelge" className="btn-secondary min-h-10 px-4 md:order-last">
             Sürücü girişi
           </a>
-          <nav aria-label="Ana menü" className="flex w-full flex-wrap gap-x-5 md:w-auto">
+          <nav aria-label="Ana menü" className="flex w-full flex-wrap gap-x-4 md:w-auto">
             {PUBLIC_NAV.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="py-2 text-sm font-semibold text-white/80 hover:text-white"
+                className="py-2 text-base text-foreground hover:text-brand"
               >
                 {item.label}
               </Link>
@@ -50,10 +49,10 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         </div>
       </header>
 
-      <main className="w-full flex-1 px-4 py-8 sm:px-6 sm:py-12">{children}</main>
+      <main className="w-full flex-1 px-4 pb-16 sm:px-6">{children}</main>
 
-      <footer className="border-t border-border bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap justify-between gap-x-6 gap-y-2 px-4 py-6 text-sm text-muted-foreground sm:px-6">
+      <footer className="border-t border-border px-4 sm:px-6">
+        <div className="mx-auto flex max-w-5xl flex-wrap justify-between gap-x-6 gap-y-2 py-6 text-sm text-muted-foreground">
           <p>BisiCab · Alsancak Limanı – Konak Saat Kulesi, İzmir</p>
           <p className="flex gap-5">
             <Link href="/hakkinda" className="underline">

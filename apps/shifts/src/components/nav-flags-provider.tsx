@@ -118,7 +118,7 @@ export function NavFlagsProvider({
       <NavRouteGuard />
       {hideNonPanelForChief ? (
         <div className="flex min-h-screen items-center justify-center bg-mesh">
-          <Loader2 className="h-8 w-8 animate-spin text-brand-dark" />
+          <Loader2 className="h-8 w-8 animate-spin text-brand-light" />
         </div>
       ) : (
         children

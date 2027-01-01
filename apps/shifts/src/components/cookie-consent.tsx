@@ -53,7 +53,7 @@ export function CookieConsent() {
       role="dialog"
       aria-live="polite"
       aria-label="Çerez bildirimi"
-      className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] z-[60] mx-auto max-w-lg rounded-2xl border border-border bg-white p-4 shadow-2xl md:bottom-4"
+      className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] z-[60] mx-auto max-w-lg rounded-2xl border border-border bg-raised p-4 shadow-elevated md:bottom-4"
     >
       <p className="text-sm leading-relaxed text-foreground">
         Bu site, oturumunuzu açık tutmak için zorunlu çerezler ve Google reklamları için reklam

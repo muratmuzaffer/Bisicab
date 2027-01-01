@@ -273,32 +273,14 @@ export function SwapClient({ driverNames, entries: initialEntries, initialSwaps,
 
   return (
     <AppShell
-      title={
-        <>
-          <span className="border-b-2 border-brand">Vardiya</span> Değişimi
-        </>
-      }
-      subtitle={formatMonthYear(year, month)}
+      lead={formatMonthYear(year, month)}
+      headline="Vardiyanı değiştir"
+      note="Saatlerin eşit olması gerekmez: 8 saat verip 4 saat alabilirsiniz. Aynı gün takas da mümkün."
       maxWidth="3xl"
     >
-      <div className="animate-slide-up space-y-6">
+      <div className="space-y-6">
         <section className="card overflow-visible">
-          <div className="border-b border-border/70 bg-white px-5 py-6 sm:px-8">
-            <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand/20">
-                <ArrowLeftRight className="h-6 w-6 text-brand-dark" />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold">Vardiya değişimi</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Toplam saatlerin eşit olması gerekmez (ör. 8s verip 4s almak). Aynı gün takas da
-                  mümkün — partnerin o günkü vardiyasını alıp kendi vardiyanızı verebilirsiniz.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-5 sm:p-8">
+          <div className="p-4 sm:p-6">
             {message && (
               <div className="mb-5 flex items-center gap-3 rounded-xl bg-shift8-light px-4 py-3 text-sm font-medium text-shift8-dark">
                 <CheckCircle2 className="h-5 w-5 shrink-0" />
@@ -306,7 +288,7 @@ export function SwapClient({ driverNames, entries: initialEntries, initialSwaps,
               </div>
             )}
             {error && (
-              <div className="mb-5 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-danger">
+              <div className="mb-5 rounded-xl bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
                 {error}
               </div>
             )}
@@ -320,12 +302,12 @@ export function SwapClient({ driverNames, entries: initialEntries, initialSwaps,
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
                     <User className="h-3.5 w-3.5" />
                     Ben
                   </label>
                   <div className="input-field flex items-center gap-3 bg-brand/10 font-semibold text-foreground">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/25 text-sm font-black text-brand-dark">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/25 text-sm font-bold text-brand-light">
                       {requesterName.charAt(0)}
                     </span>
                     {requesterName}
@@ -391,7 +373,7 @@ export function SwapClient({ driverNames, entries: initialEntries, initialSwaps,
                         type="checkbox"
                         checked={hideConflicts}
                         onChange={(e) => setHideConflicts(e.target.checked)}
-                        className="mt-1 h-4 w-4 rounded border-border accent-brand-dark"
+                        className="mt-1 h-4 w-4 rounded border-border accent-brand"
                       />
                       <div>
                         <span className="flex items-center gap-2 text-sm font-semibold">
@@ -433,11 +415,11 @@ export function SwapClient({ driverNames, entries: initialEntries, initialSwaps,
                   )}
 
                   {isTake && sameDayVacateShifts.length > 0 && (
-                    <div className="rounded-xl border border-amber-300/80 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+                    <div className="rounded-xl border border-brand/40 bg-brand/10 px-4 py-3 text-sm text-brand-light">
                       <p className="font-semibold">
                         Aynı gündeki kendi vardiyanız boşaltılacak ({formatHoursTotal(vacatedHours)})
                       </p>
-                      <p className="mt-1 text-xs text-amber-900/80">
+                      <p className="mt-1 text-xs text-brand-light">
                         O gün kimse o kısa vardiyada çalışmaz; çizelgede yalnızca aldığınız vardiya
                         sizin adınıza kalır.
                       </p>
@@ -456,7 +438,7 @@ export function SwapClient({ driverNames, entries: initialEntries, initialSwaps,
                       {!isGive && (
                         <div className="flex items-center justify-center py-1">
                           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand/20">
-                            <ArrowDown className="h-4 w-4 text-brand-dark" />
+                            <ArrowDown className="h-4 w-4 text-brand-light" />
                           </div>
                         </div>
                       )}
@@ -479,7 +461,7 @@ export function SwapClient({ driverNames, entries: initialEntries, initialSwaps,
                       />
 
                       {giveValidationError && (
-                        <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-danger">
+                        <p className="rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger">
                           {giveValidationError}
                         </p>
                       )}
@@ -492,7 +474,7 @@ export function SwapClient({ driverNames, entries: initialEntries, initialSwaps,
                       selectedPartnerShifts.length > 0 &&
                       selectedRequesterShifts.length > 0)) && (
                     <div className="rounded-2xl border border-border/60 bg-canvas/40 p-4">
-                      <p className="mb-3 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                      <p className="mb-3 text-xs font-bold text-muted-foreground">
                         Özet
                       </p>
                       {!isOneWayMode && giveHours > 0 && takeHours > 0 && (
@@ -538,7 +520,7 @@ export function SwapClient({ driverNames, entries: initialEntries, initialSwaps,
                         )}
                         {sameDayVacateShifts.length > 0 && (
                           <div className="space-y-2 sm:col-span-2">
-                            <p className="text-xs font-bold text-amber-800">Boşaltılan · {requesterName}</p>
+                            <p className="text-xs font-bold text-brand-light">Boşaltılan · {requesterName}</p>
                             {sameDayVacateShifts.map((entry) => (
                               <SummaryCard
                                 key={entry.id}
@@ -671,7 +653,7 @@ function PersonSelect({
           autoComplete="off"
         />
         {open && filtered.length > 0 && (
-          <ul className="absolute left-0 right-0 top-full z-[100] mt-2 max-h-56 overflow-y-auto rounded-xl border border-border bg-white py-1 shadow-elevated">
+          <ul className="absolute left-0 right-0 top-full z-[100] mt-2 max-h-56 overflow-y-auto rounded-xl border border-border bg-raised py-1 shadow-elevated">
             {filtered.map((name) => (
               <li key={name}>
                 <button
@@ -811,12 +793,12 @@ function ShiftOption({
           disabled && 'cursor-not-allowed opacity-50',
           !disabled && selected
             ? 'border-brand bg-brand/10 ring-2 ring-brand/30'
-            : !disabled && 'border-border/60 bg-white hover:border-brand/30 hover:bg-muted/30',
+            : !disabled && 'border-border/60 bg-raised hover:border-brand/30 hover:bg-muted/30',
           disabled && 'border-border/40 bg-muted/30'
         )}
       >
         <span
-          className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg text-xs font-bold text-white"
+          className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg text-xs font-bold text-ink"
           style={{ backgroundColor: accent }}
         >
           {code}
@@ -831,7 +813,7 @@ function ShiftOption({
           </p>
         </div>
         {selected && (
-          <CheckCircle2 className="h-5 w-5 shrink-0 text-brand-dark" />
+          <CheckCircle2 className="h-5 w-5 shrink-0 text-brand-light" />
         )}
       </button>
     </li>
@@ -852,11 +834,11 @@ function SummaryCard({
   const kind = getShiftVisualKind(entry.slotLabel, entry.durationHours);
   return (
     <div
-      className={cn('rounded-xl border bg-white', compact ? 'p-3' : 'p-4')}
+      className={cn('rounded-xl border bg-raised', compact ? 'p-3' : 'p-4')}
       style={{ borderLeftWidth: 3, borderLeftColor: shiftAccentHex(kind) }}
     >
       {!compact && (
-        <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+        <p className="text-xs font-bold text-muted-foreground">
           {role === 'verilen' ? 'Verilen' : 'Alınan'} · {name}
         </p>
       )}
@@ -903,6 +885,7 @@ function SwapHistoryCard({
   const hideMarket = isMarketHiddenForUser(myName);
   const created = new Date(swap.createdAt);
   const dateStr = created.toLocaleDateString('tr-TR', {
+    timeZone: 'Europe/Istanbul',
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -929,7 +912,7 @@ function SwapHistoryCard({
       className={cn(
         'animate-fade-in rounded-2xl border p-5 transition hover:shadow-card',
         fromMarket
-          ? 'border-amber-300/80 bg-amber-50/70 hover:border-amber-400'
+          ? 'border-brand/40 bg-brand/10 hover:border-brand/40'
           : 'border-border/60 bg-canvas/50 hover:border-brand/25'
       )}
       style={{ animationDelay: `${index * 40}ms` }}
@@ -938,37 +921,37 @@ function SwapHistoryCard({
         <div className="flex flex-wrap items-center gap-2">
           {fromMarket ? (
             <>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-white shadow-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-ink shadow-sm">
                 <Store className="h-3.5 w-3.5" />
                 Pazar
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-sm font-bold shadow-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-raised px-3 py-1 text-sm font-bold shadow-sm">
                 {sellerName}
               </span>
-              <ArrowRight className="h-4 w-4 text-amber-700" />
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-sm font-bold shadow-sm">
+              <ArrowRight className="h-4 w-4 text-brand-light" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-raised px-3 py-1 text-sm font-bold shadow-sm">
                 {buyerName}
               </span>
               {swap.soldPrice != null && (
-                <span className="rounded-full bg-amber-200/80 px-2.5 py-1 text-xs font-black text-amber-950">
+                <span className="rounded-full bg-brand/10 px-2.5 py-1 text-xs font-bold text-brand-light">
                   {formatPrice(swap.soldPrice)}
                 </span>
               )}
             </>
           ) : (
             <>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-sm font-bold shadow-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-raised px-3 py-1 text-sm font-bold shadow-sm">
                 <User className="h-3.5 w-3.5 text-muted-foreground" />
                 {swap.requesterName}
               </span>
               {isOneWay ? (
-                <span className="rounded-full bg-brand/15 px-2 py-0.5 text-[10px] font-bold text-brand-dark">
+                <span className="rounded-full bg-brand/15 px-2 py-0.5 text-xs font-bold text-brand-light">
                   {isGiveOnly ? 'Karşılıksız ver' : 'Karşılıksız al'}
                 </span>
               ) : (
                 <>
                   <ArrowRight className="h-4 w-4 text-muted-foreground" />
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-sm font-bold shadow-sm">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-raised px-3 py-1 text-sm font-bold shadow-sm">
                     {swap.partnerName}
                   </span>
                 </>
@@ -976,7 +959,7 @@ function SwapHistoryCard({
               {isOneWay && (
                 <>
                   <ArrowRight className="h-4 w-4 text-muted-foreground" />
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-sm font-bold shadow-sm">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-raised px-3 py-1 text-sm font-bold shadow-sm">
                     {swap.partnerName}
                   </span>
                 </>
@@ -990,7 +973,7 @@ function SwapHistoryCard({
             <button
               type="button"
               disabled
-              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-900"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-brand/40 bg-brand/10 px-2.5 py-1 text-xs font-bold text-brand-light"
               title={
                 swap.cancelRequestedBy
                   ? `Talep eden: ${swap.cancelRequestedBy}`
@@ -1005,7 +988,7 @@ function SwapHistoryCard({
               type="button"
               onClick={() => onRequestCancel(swap.id)}
               disabled={requesting}
-              className="inline-flex items-center gap-1 rounded-lg border border-border/70 bg-white px-2.5 py-1 text-xs font-semibold text-danger transition hover:border-danger/30 hover:bg-red-50 disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-lg border border-border/70 bg-raised px-2.5 py-1 text-xs font-semibold text-danger transition hover:border-danger/30 hover:bg-danger/10 disabled:opacity-50"
             >
               {requesting ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1020,11 +1003,11 @@ function SwapHistoryCard({
 
       {fromMarket ? (
         <div className="space-y-2">
-          <p className="text-xs font-bold uppercase text-amber-900/70">Satılan vardiya</p>
+          <p className="text-xs font-bold text-brand-light">Satılan vardiya</p>
           {takeShifts.map((item, i) => (
             <HistoryShiftBlock key={`m-${i}`} item={item} variant="take" />
           ))}
-          <p className="text-xs text-amber-900/70">
+          <p className="text-xs text-brand-light">
             {sellerName} sattı · {buyerName} aldı
           </p>
         </div>
@@ -1032,7 +1015,7 @@ function SwapHistoryCard({
         <div className={cn('grid gap-3', isOneWay ? 'grid-cols-1' : 'sm:grid-cols-2')}>
           {giveShifts.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs font-bold uppercase text-shift4-dark/70">
+              <p className="text-xs font-bold text-shift4-dark/70">
                 {isGiveOnly ? `${swap.partnerName}'e verilen` : 'Verilen'}
               </p>
               {giveShifts.map((item, i) => (
@@ -1042,7 +1025,7 @@ function SwapHistoryCard({
           )}
           {takeShifts.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs font-bold uppercase text-shift8-dark/70">
+              <p className="text-xs font-bold text-shift8-dark/70">
                 {isTakeOnly ? `${swap.partnerName}'den alınan` : 'Alınan'}
               </p>
               {takeShifts.map((item, i) => (
@@ -1052,7 +1035,7 @@ function SwapHistoryCard({
           )}
           {vacatedShifts.length > 0 && (
             <div className="space-y-2 sm:col-span-2">
-              <p className="text-xs font-bold uppercase text-amber-800/80">Boşaltılan</p>
+              <p className="text-xs font-bold text-brand-light">Boşaltılan</p>
               {vacatedShifts.map((item, i) => (
                 <HistoryShiftBlock key={`v-${i}`} item={item} variant="give" />
               ))}
@@ -1062,14 +1045,14 @@ function SwapHistoryCard({
       )}
 
       {noteDisplay && !fromMarket && (
-        <p className="mt-3 flex items-start gap-2 rounded-lg bg-white/80 px-3 py-2 text-sm italic text-muted-foreground">
+        <p className="mt-3 flex items-start gap-2 rounded-lg bg-raised/80 px-3 py-2 text-sm italic text-muted-foreground">
           <MessageSquare className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           {noteDisplay}
         </p>
       )}
 
       {requestError && (
-        <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-danger">
+        <p className="mt-3 rounded-lg bg-danger/10 px-3 py-2 text-xs font-medium text-danger">
           {requestError}
         </p>
       )}
@@ -1095,7 +1078,7 @@ function HistoryShiftBlock({
       <p className="flex items-center gap-2 font-semibold">
         <Calendar className="h-4 w-4" />
         {formatDateTr(item.date)}
-        <span className="rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-bold">
+        <span className="rounded-full bg-raised/80 px-2 py-0.5 text-xs font-bold">
           {item.hours}s
         </span>
       </p>

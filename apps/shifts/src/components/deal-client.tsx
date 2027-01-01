@@ -22,6 +22,7 @@ interface DealClientProps {
 
 function formatWhen(iso: string): string {
   return new Date(iso).toLocaleString('tr-TR', {
+    timeZone: 'Europe/Istanbul',
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -140,60 +141,30 @@ export function DealClient({ initialDeals }: DealClientProps) {
 
   return (
     <AppShell
-      title={
-        <>
-          <span className="border-b-2 border-brand">Bisi</span>Cab Fırsatlar
-        </>
+      headline={`${openDeals.length} fırsat`}
+      note="Herkes fırsat ekleyebilir. Ürün linkinizi ve adresinizi yalnızca yönetici görür; burada sadece kimin talep ettiği yazar."
+      actions={
+        <button
+          type="button"
+          onClick={() => {
+            setShowCreate((v) => !v);
+            setActiveDealId(null);
+            setError('');
+          }}
+          className="btn-primary"
+        >
+          <Plus className="h-4 w-4" />
+          Fırsat ekle
+        </button>
       }
-      subtitle="Sürücülere indirim ve uygun ürün"
     >
-      <section className="animate-slide-up mb-6">
-        <div className="card overflow-hidden">
-          <div className="border-b border-border/70 bg-white px-5 py-5 sm:px-8 sm:py-6">
-            <div className="flex items-start gap-3 sm:items-center sm:gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand text-brand-dark sm:h-12 sm:w-12">
-                <Gift className="h-5 w-5 sm:h-6 sm:w-6" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold uppercase tracking-wider text-brand-dark/70">
-                      Fırsat panosu
-                    </p>
-                    <h2 className="truncate text-xl font-bold tracking-tight sm:text-2xl">
-                      İndirim ve uygun ürünler
-                    </h2>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowCreate((v) => !v);
-                      setActiveDealId(null);
-                      setError('');
-                    }}
-                    className="btn-primary inline-flex w-full shrink-0 items-center justify-center gap-2 sm:w-auto"
-                  >
-                    <Plus className="h-4 w-4" />
-                    Fırsat ekle
-                  </button>
-                </div>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Herkes fırsat ekleyebilir. Talep edince ürün linki ve adresiniz yalnızca admin’e
-                  gider; burada sadece kimin talep ettiği görünür.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {message && (
         <div className="mb-4 rounded-xl bg-shift8-light px-4 py-3 text-sm font-medium text-shift8-dark">
           {message}
         </div>
       )}
       {error && (
-        <div className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-danger">{error}</div>
+        <div className="mb-4 rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger">{error}</div>
       )}
 
       {showCreate && (
@@ -243,7 +214,7 @@ export function DealClient({ initialDeals }: DealClientProps) {
             <label className="block text-sm font-semibold sm:col-span-2">
               Açıklama
               <textarea
-                className="input-field mt-1.5 min-h-[96px]"
+                className="input-field mt-1.5 min-h-24"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Kısa bilgi…"
@@ -273,7 +244,7 @@ export function DealClient({ initialDeals }: DealClientProps) {
         <section className="card mb-6 border-brand/30 p-5 sm:p-8">
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-brand-dark/70">Talep et</p>
+              <p className="text-xs font-bold text-brand-light">Talep et</p>
               <h3 className="text-lg font-bold">{activeDeal.title}</h3>
               <p className="text-sm text-muted-foreground">
                 {activeDeal.storeName} · {activeDeal.discountLabel}
@@ -308,7 +279,7 @@ export function DealClient({ initialDeals }: DealClientProps) {
             <label className="block text-sm font-semibold">
               Ev / teslimat adresi
               <textarea
-                className="input-field mt-1.5 min-h-[88px]"
+                className="input-field mt-1.5 min-h-24"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="Mahalle, sokak, bina, daire, ilçe…"
@@ -343,7 +314,7 @@ export function DealClient({ initialDeals }: DealClientProps) {
               <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
                 <div className="min-w-0 flex-1">
                   <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/15 px-2.5 py-1 text-xs font-bold text-brand-dark">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/15 px-2.5 py-1 text-xs font-bold text-brand-light">
                       <Tag className="h-3.5 w-3.5" />
                       {deal.discountLabel}
                     </span>
@@ -352,7 +323,7 @@ export function DealClient({ initialDeals }: DealClientProps) {
                       {deal.storeName}
                     </span>
                   </div>
-                  <h3 className="text-lg font-bold tracking-tight">{deal.title}</h3>
+                  <h3 className="text-lg font-bold ">{deal.title}</h3>
                   {deal.description && (
                     <p className="mt-1.5 text-sm text-muted-foreground">{deal.description}</p>
                   )}
@@ -389,7 +360,7 @@ export function DealClient({ initialDeals }: DealClientProps) {
               </div>
 
               <div className="border-t border-border/60 bg-canvas/50 px-5 py-4 sm:px-6">
-                <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                <div className="mb-2 flex items-center gap-2 text-xs font-bold text-muted-foreground">
                   <Users className="h-3.5 w-3.5" />
                   Talepler ({deal.requestCount})
                 </div>
@@ -400,7 +371,7 @@ export function DealClient({ initialDeals }: DealClientProps) {
                     {deal.requesters.map((request) => (
                       <li
                         key={request.id}
-                        className="rounded-full border border-border bg-white px-3 py-1.5 text-sm"
+                        className="rounded-full border border-border bg-raised px-3 py-1.5 text-sm"
                         title={formatWhen(request.createdAt)}
                       >
                         <span className="font-semibold">{request.requesterName}</span>
@@ -409,7 +380,7 @@ export function DealClient({ initialDeals }: DealClientProps) {
                     ))}
                   </ul>
                 )}
-                <p className="mt-2 text-[11px] text-muted-foreground">
+                <p className="mt-2 text-xs text-muted-foreground">
                   Ürün ve adres bilgisi gizlidir; yalnızca yönetimde görünür.
                 </p>
               </div>

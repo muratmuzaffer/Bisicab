@@ -379,8 +379,8 @@ export function AdminClient() {
                 <div className="flex min-w-0 items-center gap-3">
                   <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <div className="min-w-0">
-                    <p className="text-xs font-medium uppercase tracking-zara">{item.label}</p>
-                    <p className="mt-0.5 text-[10px] text-muted-foreground">{item.href}</p>
+                    <p className="text-xs font-medium ">{item.label}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{item.href}</p>
                   </div>
                 </div>
                 <button
@@ -390,9 +390,9 @@ export function AdminClient() {
                   disabled={navSaving}
                   onClick={() => toggleNavItem(item.href)}
                   className={cn(
-                    'shrink-0 border px-3 py-1.5 text-[10px] font-medium uppercase tracking-zara transition disabled:opacity-40',
+                    'min-h-10 shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium transition disabled:opacity-40',
                     enabled
-                      ? 'border-foreground bg-foreground text-white'
+                      ? 'border-brand bg-brand text-ink'
                       : 'border-border text-muted-foreground hover:border-foreground'
                   )}
                 >
@@ -403,7 +403,7 @@ export function AdminClient() {
           })}
         </ul>
         {navSaving && (
-          <p className="zara-eyebrow mt-4 flex items-center gap-2">
+          <p className="eyebrow mt-4 flex items-center gap-2">
             <Loader2 className="h-3.5 w-3.5 animate-spin" /> Kaydediliyor
           </p>
         )}
@@ -429,9 +429,9 @@ export function AdminClient() {
             {visitsLoading ? 'Yükleniyor…' : 'Henüz giriş kaydı yok.'}
           </p>
         ) : (
-          <div className="overflow-x-auto border border-border/70">
+          <div className="overflow-x-auto rounded-xl border border-border">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-border/70 text-[10px] font-medium uppercase tracking-zara text-muted-foreground">
+              <thead className="border-b border-border/70 text-xs font-medium text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3">Sürücü</th>
                   <th className="px-4 py-3">Giriş zamanı</th>
@@ -472,13 +472,13 @@ export function AdminClient() {
             {cancelRequests.map((swap) => (
               <li key={swap.id} className="flex flex-wrap items-start justify-between gap-4 py-4">
                 <div className="min-w-0">
-                  {isMarketSwap(swap) && <p className="zara-eyebrow mb-1">Pazar</p>}
-                  <p className="text-xs font-medium uppercase tracking-zara">
+                  {isMarketSwap(swap) && <p className="eyebrow mb-1">Pazar</p>}
+                  <p className="text-xs font-medium ">
                     {isMarketSwap(swap) ? (
                       <>
                         {swap.partnerName} → {swap.requesterName}
                         {swap.soldPrice != null && (
-                          <span className="ml-2 normal-case tracking-normal text-muted-foreground">
+                          <span className="ml-2 tracking-normal text-muted-foreground">
                             {formatPrice(swap.soldPrice)}
                           </span>
                         )}
@@ -512,7 +512,7 @@ export function AdminClient() {
                       </>
                     )}
                   </p>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {swap.partnerShifts.map((s) => formatDateTr(s.date)).join(', ')}
                     {swap.requesterShifts.length > 0 &&
                       ` · verilen: ${swap.requesterShifts.map((s) => formatDateTr(s.date)).join(', ')}`}
@@ -523,7 +523,7 @@ export function AdminClient() {
                     type="button"
                     onClick={() => handleCancelDecision(swap.id, 'approve')}
                     disabled={cancelActionId === swap.id}
-                    className="btn-primary px-4 py-2 text-[10px]"
+                    className="btn-primary px-4 py-2 text-xs"
                   >
                     {cancelActionId === swap.id ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -551,7 +551,7 @@ export function AdminClient() {
       <AdminSection title="Ay seçimi">
         <div className="grid gap-6 sm:grid-cols-3">
           <label className="block">
-            <span className="zara-eyebrow">Yıl</span>
+            <span className="eyebrow">Yıl</span>
             <input
               type="number"
               value={year}
@@ -560,7 +560,7 @@ export function AdminClient() {
             />
           </label>
           <label className="block">
-            <span className="zara-eyebrow">Ay</span>
+            <span className="eyebrow">Ay</span>
             <select
               value={month}
               onChange={(e) => setMonth(Number(e.target.value))}
@@ -574,7 +574,7 @@ export function AdminClient() {
             </select>
           </label>
           <label className="block">
-            <span className="zara-eyebrow">Başlık</span>
+            <span className="eyebrow">Başlık</span>
             <input
               type="text"
               value={title}
@@ -594,7 +594,7 @@ export function AdminClient() {
           type="file"
           accept=".pdf"
           onChange={(e) => setPdfFile(e.target.files?.[0] ?? null)}
-          className="block w-full text-xs text-muted-foreground file:mr-4 file:border file:border-border file:bg-white file:px-4 file:py-2 file:text-[10px] file:font-medium file:uppercase file:tracking-zara file:text-foreground"
+          className="block w-full text-xs text-muted-foreground file:mr-4 file:border file:border-border file:bg-raised file:px-4 file:py-2 file:text-xs file:font-medium file:uppercase file:tracking-zara file:text-foreground"
         />
         <button
           type="button"
@@ -616,7 +616,7 @@ export function AdminClient() {
           onChange={(e) => setCsvText(e.target.value)}
           rows={5}
           placeholder="driver_name,date,start_time,end_time,duration&#10;Ahmet Yılmaz,2026-01-05,09:00,13:00,4s"
-          className="w-full border border-border bg-white px-3 py-2 font-mono text-xs outline-none focus:border-foreground"
+          className="w-full rounded-lg border border-border bg-raised px-3 py-2 text-xs outline-none focus:border-brand"
         />
         <button type="button" onClick={handleCsvParse} className="btn-secondary mt-6">
           CSV yükle
@@ -640,7 +640,7 @@ export function AdminClient() {
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-border text-left text-[10px] font-medium uppercase tracking-zara text-muted-foreground">
+                <tr className="border-b border-border text-left text-xs font-medium text-muted-foreground">
                   <th className="pb-3 pr-3">Sürücü</th>
                   <th className="pb-3 pr-3">Tarih</th>
                   <th className="pb-3 pr-3">Başlangıç</th>
@@ -656,7 +656,7 @@ export function AdminClient() {
                       <input
                         value={row.driverName}
                         onChange={(e) => updateRow(idx, 'driverName', e.target.value)}
-                        className="w-full min-w-[140px] border border-border px-2 py-1.5 outline-none focus:border-foreground"
+                        className="w-full min-w-36 rounded-lg border border-border px-2 py-1.5 outline-none focus:border-brand"
                       />
                     </td>
                     <td className="py-2 pr-3">
@@ -664,7 +664,7 @@ export function AdminClient() {
                         type="date"
                         value={row.shiftDate}
                         onChange={(e) => updateRow(idx, 'shiftDate', e.target.value)}
-                        className="border border-border px-2 py-1.5 outline-none focus:border-foreground"
+                        className="rounded-lg border border-border px-2 py-1.5 outline-none focus:border-brand"
                       />
                     </td>
                     <td className="py-2 pr-3">
@@ -672,7 +672,7 @@ export function AdminClient() {
                         type="time"
                         value={row.startTime ?? ''}
                         onChange={(e) => updateRow(idx, 'startTime', e.target.value)}
-                        className="border border-border px-2 py-1.5 outline-none focus:border-foreground"
+                        className="rounded-lg border border-border px-2 py-1.5 outline-none focus:border-brand"
                       />
                     </td>
                     <td className="py-2 pr-3">
@@ -680,14 +680,14 @@ export function AdminClient() {
                         type="time"
                         value={row.endTime ?? ''}
                         onChange={(e) => updateRow(idx, 'endTime', e.target.value)}
-                        className="border border-border px-2 py-1.5 outline-none focus:border-foreground"
+                        className="rounded-lg border border-border px-2 py-1.5 outline-none focus:border-brand"
                       />
                     </td>
                     <td className="py-2 pr-3">
                       <select
                         value={row.durationHours}
                         onChange={(e) => updateRow(idx, 'durationHours', e.target.value)}
-                        className="border border-border px-2 py-1.5 outline-none focus:border-foreground"
+                        className="rounded-lg border border-border px-2 py-1.5 outline-none focus:border-brand"
                       >
                         <option value={4}>4s</option>
                         <option value={8}>8s</option>
@@ -728,7 +728,7 @@ export function AdminClient() {
           >
             Taslak kaydet
           </button>
-          <a href="/cizelge" className="zara-eyebrow ml-auto transition hover:text-foreground">
+          <a href="/cizelge" className="eyebrow ml-auto transition hover:text-foreground">
             Siteyi gör →
           </a>
         </div>

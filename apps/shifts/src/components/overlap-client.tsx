@@ -51,12 +51,12 @@ function DriverSlot({
   if (locked) {
     return (
       <div>
-        <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+        <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
           <User className="h-3.5 w-3.5" />
           Ben
         </label>
         <div className="input-field flex items-center gap-3 bg-brand/10 font-semibold text-foreground">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/25 text-sm font-black text-brand-dark">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/25 text-sm font-bold text-brand-light">
             {value.charAt(0) || '?'}
           </span>
           {value || '—'}
@@ -67,11 +67,11 @@ function DriverSlot({
 
   return (
     <div className="relative">
-      <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+      <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
         <User className="h-3.5 w-3.5" />
         Kişi {index}
         {index === 3 && (
-          <span className="font-normal normal-case text-muted-foreground/80">(isteğe bağlı)</span>
+          <span className="font-normal text-muted-foreground/80">(isteğe bağlı)</span>
         )}
       </label>
       <div className="relative">
@@ -101,7 +101,7 @@ function DriverSlot({
         )}
       </div>
       {open && suggestions.length > 0 && (
-        <ul className="absolute z-30 mt-1 max-h-48 w-full overflow-y-auto rounded-xl border border-border bg-white py-1">
+        <ul className="absolute z-30 mt-1 max-h-48 w-full overflow-y-auto rounded-xl border border-border bg-raised py-1">
           {suggestions.map((name) => (
             <li key={name}>
               <button
@@ -128,7 +128,7 @@ function ShiftChip({ entry }: { entry: ShiftScheduleEntry }) {
   const accent = shiftAccentHex(kind);
   return (
     <div
-      className="rounded-xl border border-border/60 bg-white px-3 py-2 text-sm shadow-sm"
+      className="rounded-xl border border-border/60 bg-raised px-3 py-2 text-sm shadow-sm"
       style={{ borderLeftWidth: 4, borderLeftColor: accent }}
     >
       <div className="font-bold">{shiftKindShortLabel(kind)}</div>
@@ -208,29 +208,14 @@ export function OverlapClient({
 
   return (
     <AppShell
-      title={
-        <>
-          <span className="border-b-2 border-brand">Ortak</span> Mesai
-        </>
-      }
-      subtitle={formatMonthYear(year, month)}
+      lead={formatMonthYear(year, month)}
+      headline={selectedNames.length < 2 ? 'Ortak gün bul' : `${commonDays.length} ortak gün`}
+      note="En fazla 3 kişi seçin. Hepsinin vardiyası olan günler listelenir."
       maxWidth="3xl"
       actions={monthNav}
     >
-      <div className="animate-slide-up space-y-6">
-        <section className="card overflow-visible p-5 sm:p-8">
-          <div className="mb-6 flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand/20">
-              <Users className="h-6 w-6 text-brand-dark" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold">Kimlerle aynı gün mesaideyiz?</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                En fazla 3 kişi seçin. Hepsinin aynı gün vardiyası olan günler listelenir.
-              </p>
-            </div>
-          </div>
-
+      <div className="space-y-6">
+        <section className="card overflow-visible p-4 sm:p-6">
           <div className="grid gap-4 sm:grid-cols-3">
             <DriverSlot
               index={1}
@@ -289,9 +274,9 @@ export function OverlapClient({
                   className="rounded-2xl border border-border/60 bg-canvas/40 p-4 sm:p-5"
                 >
                   <div className="mb-4 flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-brand-dark" />
+                    <Calendar className="h-4 w-4 text-brand-light" />
                     <h3 className="font-bold">{formatDateTr(day.date)}</h3>
-                    <span className="rounded-full bg-brand/15 px-2 py-0.5 text-[10px] font-bold text-brand-dark">
+                    <span className="rounded-full bg-brand/15 px-2 py-0.5 text-xs font-bold text-brand-light">
                       {selectedNames.length} kişi
                     </span>
                   </div>
@@ -303,7 +288,7 @@ export function OverlapClient({
                   >
                     {day.byDriver.map(({ driverName, shifts }) => (
                       <div key={driverName} className="space-y-2">
-                        <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                        <p className="text-xs font-bold text-muted-foreground">
                           {driverName}
                         </p>
                         {shifts.map((entry) => (

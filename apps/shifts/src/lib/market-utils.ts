@@ -48,16 +48,16 @@ export const BOARD_DURATION_OPTIONS: Array<{ value: BoardDurationChoice; label: 
 
 /** Satıcıya göre sabit renk (aynı isim → aynı renk). */
 export const SELLER_COLOR_PALETTE = [
-  { key: 'sky', bar: '#0ea5e9', soft: '#e0f2fe', text: '#0c4a6e' },
-  { key: 'violet', bar: '#8b5cf6', soft: '#ede9fe', text: '#4c1d95' },
-  { key: 'rose', bar: '#f43f5e', soft: '#ffe4e6', text: '#881337' },
-  { key: 'emerald', bar: '#10b981', soft: '#d1fae5', text: '#064e3b' },
-  { key: 'amber', bar: '#f59e0b', soft: '#fef3c7', text: '#78350f' },
-  { key: 'indigo', bar: '#6366f1', soft: '#e0e7ff', text: '#312e81' },
-  { key: 'teal', bar: '#14b8a6', soft: '#ccfbf1', text: '#134e4a' },
-  { key: 'orange', bar: '#f97316', soft: '#ffedd5', text: '#7c2d12' },
-  { key: 'fuchsia', bar: '#d946ef', soft: '#fae8ff', text: '#701a75' },
-  { key: 'lime', bar: '#84cc16', soft: '#ecfccb', text: '#365314' },
+  { key: 'sky', bar: '#51beef', soft: '#1d3850', text: '#97d8f5' },
+  { key: 'violet', bar: '#ab8af9', soft: '#2b2f52', text: '#cdb9fb' },
+  { key: 'rose', bar: '#f7758b', soft: '#372c40', text: '#faacb9' },
+  { key: 'emerald', bar: '#53cda4', soft: '#1d3a44', text: '#98e1c8' },
+  { key: 'amber', bar: '#f8b94f', soft: '#383737', text: '#fbd595' },
+  { key: 'indigo', bar: '#8f91f5', soft: '#273051', text: '#bcbdf9' },
+  { key: 'teal', bar: '#56ccbf', soft: '#1e3a49', text: '#9ae0d9' },
+  { key: 'orange', bar: '#fb9a57', soft: '#383238', text: '#fdc29a' },
+  { key: 'fuchsia', bar: '#e47af3', soft: '#342d51', text: '#efaff8' },
+  { key: 'lime', bar: '#a6da57', soft: '#2b3c38', text: '#cae99a' },
 ] as const;
 
 export type SellerColorTone = (typeof SELLER_COLOR_PALETTE)[number];

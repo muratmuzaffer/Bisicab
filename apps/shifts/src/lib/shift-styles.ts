@@ -143,21 +143,21 @@ export function shiftKindShortLabel(kind: ShiftVisualKind): string {
 export function shiftAccentHex(kind: ShiftVisualKind): string {
   switch (kind) {
     case 'standard4':
-      return '#2563EB';
+      return '#6EA8FF';
     case 'standard8':
-      return '#059669';
+      return '#3FD6A0';
     case 'slotS':
-      return '#D97706';
+      return '#FFB454';
     case 'slotD':
-      return '#7C3AED';
+      return '#A99BFF';
     case 'slotB':
-      return '#EA580C';
+      return '#FF9466';
     case 'slotO':
-      return '#0891B2';
+      return '#4CCFE6';
     case 'slotSStar':
-      return '#DB2777';
+      return '#FF7FB8';
     case 'slotBStar':
-      return '#E11D48';
+      return '#FF7D8E';
   }
 }
 

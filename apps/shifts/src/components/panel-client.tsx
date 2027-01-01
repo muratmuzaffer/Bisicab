@@ -65,6 +65,7 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [recent, setRecent] = useState<BoardingEntry[]>([]);
+  const [todayCount, setTodayCount] = useState(0);
   const [editingId, setEditingId] = useState<string | null>(null);
   const stopsRailRef = useRef<HTMLDivElement>(null);
 
@@ -219,7 +220,10 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
         cache: 'no-store',
       });
       const json = (await res.json()) as { boardings?: BoardingEntry[] };
-      if (Array.isArray(json.boardings)) setRecent(json.boardings.slice(0, 8));
+      if (Array.isArray(json.boardings)) {
+        setRecent(json.boardings.slice(0, 8));
+        setTodayCount(json.boardings.length);
+      }
     } catch {
       /* ignore */
     }
@@ -355,6 +359,7 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
       }
 
       if (json.boarding) {
+        if (!editingId) setTodayCount((n) => n + 1);
         setRecent((prev) => {
           const without = prev.filter((r) => r.id !== json.boarding!.id);
           return [json.boarding!, ...without].slice(0, 8);
@@ -373,10 +378,6 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
   };
 
   const greetingText = greetingForNow(effectivePersonnel);
-  const greetingComma = greetingText.indexOf(',');
-  const salutation =
-    greetingComma > 0 ? greetingText.slice(0, greetingComma + 1) : greetingText;
-  const firstName = greetingAddressName(effectivePersonnel);
 
   const stopLabel = (index: number) => {
     if (index === 0) return 'Başlangıç';
@@ -392,47 +393,33 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
 
   return (
     <AppShell
-      variant="glass"
-      title={
-        <>
-          <span className="border-b-2 border-brand">Bisi</span>cab
-        </>
-      }
+      lead={greetingText}
+      headline={`Bugün ${todayCount} biniş`}
+      maxWidth="sm"
     >
-      <div className="space-y-3.5 pb-6">
-        <div className="flex items-baseline gap-1.5">
-          <span className="text-2xl font-light tracking-tight" style={{ color: PANEL_INK }}>
-            {salutation}
-          </span>
-          {firstName && (
-            <span className="text-2xl font-black tracking-tight" style={{ color: PANEL_INK }}>
-              {firstName}
-            </span>
-          )}
-        </div>
-
+      <div className="space-y-6">
         {nameLocked ? (
           <div
-            className="flex items-center justify-between border border-border px-4 py-3.5"
+            className="flex items-center justify-between rounded-xl border border-border px-4 py-3.5"
             style={panelGlass({ green: true })}
           >
             <div>
               <p
-                className="text-[10px] font-extrabold uppercase tracking-[0.06em]"
+                className="text-xs font-bold "
                 style={{ color: PANEL_GREEN }}
               >
                 Personel
               </p>
-              <p className="mt-0.5 text-[15px] font-extrabold" style={{ color: PANEL_INK }}>
+              <p className="mt-0.5 text-base font-bold" style={{ color: PANEL_INK }}>
                 {effectivePersonnel}
               </p>
             </div>
             <span
-              className="rounded-full px-3 py-1 text-[11px] font-extrabold"
+              className="rounded-full px-3 py-1 text-xs font-bold"
               style={{
-                background: 'rgba(77,175,81,0.12)',
+                background: 'rgba(255,194,74,0.12)',
                 color: PANEL_GREEN,
-                border: '0.5px solid rgba(77,175,81,0.22)',
+                border: '0.5px solid rgba(255,194,74,0.22)',
               }}
             >
               Girişli
@@ -442,27 +429,27 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
           <button
             type="button"
             onClick={() => setPicker('personnel')}
-            className="flex w-full items-center justify-between border border-border px-4 py-3.5 text-left transition active:scale-[0.99]"
+            className="flex w-full items-center justify-between rounded-xl border border-border px-4 py-3.5 text-left transition active:scale-[0.99]"
             style={panelGlass({ green: Boolean(effectivePersonnel) })}
           >
             <div>
               <p
-                className="text-[10px] font-extrabold uppercase tracking-[0.06em]"
+                className="text-xs font-bold "
                 style={{ color: effectivePersonnel ? PANEL_GREEN : PANEL_INK_MUTED }}
               >
                 Personel
               </p>
               <p
-                className="mt-0.5 text-[15px] font-extrabold"
+                className="mt-0.5 text-base font-bold"
                 style={{ color: effectivePersonnel ? PANEL_INK : PANEL_INK_FAINT }}
               >
                 {effectivePersonnel ?? 'İsim soyisim seç'}
               </p>
             </div>
             <span
-              className="rounded-full px-3 py-1 text-[11px] font-extrabold"
+              className="rounded-full px-3 py-1 text-xs font-bold"
               style={{
-                background: 'rgba(77,175,81,0.12)',
+                background: 'rgba(255,194,74,0.12)',
                 color: PANEL_GREEN,
               }}
             >
@@ -473,17 +460,17 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
 
         {QUICK_STOPS.length > 0 && (
           <section>
-            <PanelSectionLabel icon={<span className="text-[11px]">⚡</span>} text="Hızlı Duraklar" />
+            <PanelSectionLabel icon={<span className="text-xs">⚡</span>} text="Hızlı Duraklar" />
             <div className="flex gap-2">
               {QUICK_STOPS.map((stop) => (
                 <button
                   key={stop.id}
                   type="button"
                   onClick={() => setQuick(stop.id)}
-                  className="flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-extrabold transition active:scale-95"
+                  className="flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-xs font-bold transition active:scale-95"
                   style={panelGlass({ green: stopIds.includes(stop.id) })}
                 >
-                  <span className="text-[1.2rem] leading-none">{[...stop.emojis][0]}</span>
+                  <span className="text-2xl leading-none">{[...stop.emojis][0]}</span>
                   <span className="line-clamp-1 px-1 text-center" style={{ color: PANEL_INK }}>
                     {stop.name}
                   </span>
@@ -497,8 +484,8 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
           <div className="mb-2 flex items-end justify-between gap-3">
             <PanelSectionLabel icon={<MapPin size={12} strokeWidth={2.5} />} text="Duraklar" />
             <span
-              className="mb-2 rounded-full px-2.5 py-1 text-[10px] font-extrabold"
-              style={{ background: 'rgba(77,175,81,0.10)', color: PANEL_GREEN }}
+              className="mb-2 rounded-full px-2.5 py-1 text-xs font-bold"
+              style={{ background: 'rgba(255,194,74,0.10)', color: PANEL_GREEN }}
             >
               {PANEL_STOPS.length}
             </span>
@@ -520,7 +507,7 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
                     key={stop.id}
                     type="button"
                     onClick={() => setQuick(stop.id)}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2.5 text-left text-[13px] font-extrabold transition active:scale-[0.97]"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2.5 text-left text-xs font-bold transition active:scale-[0.97]"
                     style={{
                       ...panelGlass({ green: active }),
                       color: active ? PANEL_GREEN : PANEL_INK,
@@ -532,7 +519,7 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
                     <span className="whitespace-nowrap">{stop.name}</span>
                     {active && (
                       <span
-                        className="ml-0.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-black text-white"
+                        className="ml-0.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-bold text-ink"
                         style={{ background: PANEL_GREEN }}
                       >
                         {occurrences.join('·')}
@@ -549,7 +536,7 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
           <div className="mb-2 flex items-center justify-between">
             <PanelSectionLabel icon={<MapPin size={12} strokeWidth={2.5} />} text="Güzergah" />
             <span
-              className="mb-2 text-xs font-extrabold tabular-nums"
+              className="mb-2 text-xs font-bold tabular-nums"
               style={{ color: filledStops.length ? PANEL_GREEN : PANEL_INK_FAINT }}
             >
               {filledStops.length} durak
@@ -573,7 +560,7 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
                       type="button"
                       onClick={() => removeStop(index)}
                       className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
-                      style={{ ...panelGlass(), color: '#FF3B30' }}
+                      style={{ ...panelGlass(), color: '#FF8A80' }}
                       aria-label="Durağı kaldır"
                     >
                       <X size={15} strokeWidth={2.75} />
@@ -586,7 +573,7 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
           <button
             type="button"
             onClick={addStop}
-            className="mt-2 inline-flex items-center gap-1.5 py-1 text-[13px] font-extrabold"
+            className="mt-2 inline-flex items-center gap-1.5 py-1 text-xs font-bold"
             style={{ color: PANEL_GREEN }}
           >
             <Plus size={14} strokeWidth={2.75} />
@@ -598,14 +585,14 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
           <div className="mb-2.5 flex items-baseline justify-between px-0.5">
             <PanelSectionLabel icon={<span className="text-xs">👥</span>} text="Yolcular" />
             <span
-              className="text-[13px] font-extrabold tabular-nums"
+              className="text-xs font-bold tabular-nums"
               style={{ color: totalPassengers > 0 ? PANEL_GREEN : PANEL_INK_FAINT }}
             >
               {totalPassengers} / {PANEL_MAX_PASSENGERS}
             </span>
           </div>
           <div
-            className="overflow-hidden border border-border"
+            className="overflow-hidden rounded-xl border border-border"
             style={panelGlass({ green: totalPassengers > 0 })}
           >
             <PassengerStepper
@@ -643,7 +630,7 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
           {passengerEmojis.length > 0 && (
             <div className="mt-3 flex justify-center gap-1.5">
               {passengerEmojis.map((em, i) => (
-                <span key={`${em}-${i}`} className="text-[2rem] leading-none">
+                <span key={`${em}-${i}`} className="text-2xl leading-none">
                   {em}
                 </span>
               ))}
@@ -652,9 +639,9 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
         </section>
 
         <section>
-          <PanelSectionLabel icon={<span className="text-[11px]">💴</span>} text="Ücret" />
+          <PanelSectionLabel icon={<span className="text-xs">💴</span>} text="Ücret" />
           <div
-            className="flex min-h-[66px] items-center rounded-full pl-6 pr-5"
+            className="flex min-h-14 items-center rounded-xl px-4"
             style={panelGlass()}
           >
             <input
@@ -666,7 +653,7 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
                 const n = parsePriceInput(priceInput);
                 setPriceInput(formatPriceTr(n ?? PANEL_FARE_TRY));
               }}
-              className="w-full max-w-[11rem] bg-transparent text-[28px] font-black tracking-tight outline-none tabular-nums"
+              className="w-full max-w-[11rem] bg-transparent text-2xl font-bold outline-none tabular-nums"
               style={{ color: PANEL_INK, caretColor: PANEL_GREEN }}
               aria-label="Ücret"
               placeholder="150,00"
@@ -679,10 +666,10 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
 
         {error && (
           <div
-            className="border border-border px-4 py-3 text-sm font-bold text-red-600"
+            className="rounded-xl border border-border px-4 py-3 text-sm font-bold text-danger"
             style={{
-              background: 'rgba(255,59,48,0.08)',
-              border: '0.5px solid rgba(255,59,48,0.18)',
+              background: 'rgba(255,138,128,0.08)',
+              border: '0.5px solid rgba(255,138,128,0.18)',
             }}
           >
             {error}
@@ -691,13 +678,13 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
 
         {editingId && (
           <div
-            className="flex items-center justify-between gap-3 border border-border px-4 py-3"
+            className="flex items-center justify-between gap-3 rounded-xl border border-border px-4 py-3"
             style={{
-              background: 'rgba(77,175,81,0.10)',
-              border: '0.5px solid rgba(77,175,81,0.22)',
+              background: 'rgba(255,194,74,0.10)',
+              border: '0.5px solid rgba(255,194,74,0.22)',
             }}
           >
-            <p className="text-sm font-extrabold" style={{ color: PANEL_GREEN }}>
+            <p className="text-sm font-bold" style={{ color: PANEL_GREEN }}>
               Kayıt düzenleniyor
             </p>
             <button
@@ -715,8 +702,8 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
           type="button"
           disabled={saving}
           onClick={() => void handleSave()}
-          className="flex h-[60px] w-full items-center justify-center gap-2.5 rounded-full text-[17px] font-extrabold text-white transition active:scale-[0.97] disabled:opacity-60"
-          style={{ background: PANEL_GREEN, boxShadow: PANEL_PRIMARY_SHADOW }}
+          className="flex h-14 w-full items-center justify-center gap-2 rounded-xl text-base font-semibold text-ink shadow-glow transition active:scale-[0.97] disabled:opacity-60"
+          style={{ background: PANEL_GREEN }}
         >
           {saving ? (
             <Loader2 className="h-5 w-5 animate-spin" />
@@ -729,10 +716,10 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
         </button>
 
         <section className="pt-2">
-          <PanelSectionLabel icon={<span className="text-[11px]">📋</span>} text="Bugünkü kayıtlar" />
+          <PanelSectionLabel icon={<span className="text-xs">📋</span>} text="Bugünkü kayıtlar" />
           {recent.length === 0 ? (
             <div
-              className="border border-border px-4 py-8 text-center text-sm font-semibold"
+              className="rounded-xl border border-border px-4 py-8 text-center text-sm font-semibold"
               style={{ ...panelGlass(), color: PANEL_INK_FAINT }}
             >
               Henüz kayıt yok
@@ -747,12 +734,12 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
                 return (
                   <li
                     key={row.id}
-                    className="border border-border px-4 py-3 text-sm"
+                    className="rounded-xl border border-border px-4 py-3 text-sm"
                     style={panelGlass({ green: editingThis })}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <p className="font-extrabold" style={{ color: PANEL_INK }}>
+                        <p className="font-bold" style={{ color: PANEL_INK }}>
                           {row.personnelName}
                         </p>
                         <p className="font-semibold" style={{ color: PANEL_INK_MUTED }}>
@@ -768,9 +755,9 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
                         <button
                           type="button"
                           onClick={() => startEdit(row)}
-                          className="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-extrabold transition active:scale-95"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition active:scale-95"
                           style={{
-                            background: editingThis ? PANEL_GREEN : 'rgba(77,175,81,0.12)',
+                            background: editingThis ? PANEL_GREEN : 'rgba(255,194,74,0.12)',
                             color: editingThis ? '#fff' : PANEL_GREEN,
                           }}
                         >
@@ -789,9 +776,9 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
 
       {toast && (
         <div
-          className="pointer-events-none fixed bottom-[max(28px,calc(env(safe-area-inset-bottom)+5.5rem))] left-1/2 z-[60] flex max-w-[calc(100vw-40px)] -translate-x-1/2 items-start gap-2.5 rounded-full px-5 py-3.5 md:bottom-8"
+          className="pointer-events-none fixed bottom-[max(28px,calc(env(safe-area-inset-bottom)+96px))] left-1/2 z-[60] flex max-w-[calc(100vw-40px)] -translate-x-1/2 items-start gap-2 rounded-2xl px-4 py-4 md:bottom-8"
           style={{
-            background: 'rgba(55,148,59,0.94)',
+            background: 'rgba(16,74,58,0.94)',
             backdropFilter: 'blur(40px) saturate(200%)',
             WebkitBackdropFilter: 'blur(40px) saturate(200%)',
             border: '0.5px solid rgba(255,255,255,0.22)',
@@ -799,12 +786,12 @@ export function PanelClient({ driverNames }: { driverNames: string[] }) {
             minWidth: 260,
           }}
         >
-          <div className="mt-0.5 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-white/22">
+          <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/20">
             <Check size={13} strokeWidth={3} color="#FFF" />
           </div>
-          <div className="min-w-0 flex-1 whitespace-pre-wrap text-sm font-extrabold text-white">
+          <div className="min-w-0 flex-1 whitespace-pre-wrap text-sm font-bold text-white">
             {toast}
-            <p className="mt-0.5 text-xs font-semibold text-white/82">
+            <p className="mt-0.5 text-xs font-semibold text-white/80">
               WhatsApp&apos;a yapıştırabilirsin.
             </p>
           </div>

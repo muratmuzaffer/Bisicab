@@ -640,59 +640,94 @@ export function ScheduleClient({
   );
 }
 
+type CalendarPlatform = 'ios' | 'android' | 'other';
+
 function AddToCalendar({ shifts }: { shifts: ShiftScheduleEntry[] }) {
   const [links, setLinks] = useState<ReturnType<typeof calendarFeedLinks> | null>(null);
-  const [platform, setPlatform] = useState<'ios' | 'android' | 'other'>('other');
+  const [problem, setProblem] = useState<'session' | 'network' | null>(null);
+  const [platform, setPlatform] = useState<CalendarPlatform>('other');
+
+  const loadLinks = useCallback(async () => {
+    setProblem(null);
+    try {
+      const res = await fetch('/api/calendar', { cache: 'no-store' });
+      if (res.status === 401) return setProblem('session');
+      if (!res.ok) return setProblem('network');
+      const { path } = (await res.json()) as { path: string };
+      setLinks(calendarFeedLinks(window.location.origin, path));
+    } catch {
+      setProblem('network');
+    }
+  }, []);
 
   useEffect(() => {
-    void fetch('/api/calendar', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => json && setLinks(calendarFeedLinks(window.location.origin, json.path)))
-      .catch(() => undefined);
+    void loadLinks();
     const ua = navigator.userAgent;
     const isIos =
       /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
     setPlatform(isIos ? 'ios' : /Android/i.test(ua) ? 'android' : 'other');
-  }, []);
+  }, [loadLinks]);
 
-  const google = (
+  const ios = platform === 'ios';
+  const linkClass = (primary: boolean) =>
+    cn(primary ? 'btn-primary' : 'btn-ghost', 'flex-1 gap-2 py-4');
+
+  const apple = links && (
+    <a key="apple" href={links.apple} className={linkClass(ios)}>
+      <CalendarPlus className="h-4 w-4" strokeWidth={1.5} />
+      Apple Takvim’e ekle
+    </a>
+  );
+  // Google'ın iPhone/iPad uygulaması abonelik eklemez; orada vardiyalar tek tek eklenir.
+  const google = links && !ios && (
     <a
       key="google"
-      href={links?.google}
+      href={links.google}
       target="_blank"
       rel="noopener noreferrer"
-      className={cn(platform === 'android' ? 'btn-primary' : 'btn-ghost', 'flex-1 gap-2 py-3.5')}
+      className={linkClass(platform === 'android')}
     >
       <CalendarPlus className="h-4 w-4" strokeWidth={1.5} />
       Google Takvim’e ekle
-    </a>
-  );
-  const apple = (
-    <a
-      key="apple"
-      href={links?.apple}
-      className={cn(platform === 'ios' ? 'btn-primary' : 'btn-ghost', 'flex-1 gap-2 py-3.5')}
-    >
-      <CalendarPlus className="h-4 w-4" strokeWidth={1.5} />
-      Apple Takvim’e ekle
     </a>
   );
 
   return (
     <div className="card mt-4 p-4 sm:p-6">
       <p className="eyebrow">Takvime ekle</p>
-      <p className="mt-1.5 text-sm text-muted-foreground">
+      <p className="mt-2 text-sm text-muted-foreground">
         Vardiyaların telefon takvimine eklenir, her vardiyadan 1 saat önce hatırlatılır. Çizelge
         değişirse takvimin de kendiliğinden güncellenir.
       </p>
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-        {platform === 'ios' ? [apple, google] : [google, apple]}
-        <a href={links?.download} className="btn-ghost gap-2 py-3.5 sm:flex-none">
-          <Download className="h-4 w-4" strokeWidth={1.5} />
-          .ics indir
-        </a>
-      </div>
-      <GoogleShiftLinks shifts={shifts} />
+      {links ? (
+        <>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+            {ios ? [apple, google] : [google, apple]}
+            {/* iOS'ta dosya indirilmeden açılır ve "Tümünü Ekle" ekranı gelir. */}
+            <a href={ios ? links.file : links.download} className={linkClass(false)}>
+              <Download className="h-4 w-4" strokeWidth={1.5} />
+              Bir kez ekle
+            </a>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            “Bir kez ekle” bugünkü çizelgeyi dosya olarak ekler; sonraki değişiklikler gelmez.
+          </p>
+        </>
+      ) : problem ? (
+        <div role="alert" className="mt-4">
+          <p className="text-sm text-danger">
+            {problem === 'session'
+              ? 'Takvim bağlantısı alınamadı: oturumun doğrulanamadı. Çıkış yapıp yeniden giriş yap.'
+              : 'Takvim bağlantısı alınamadı. İnternetini kontrol edip yeniden dene.'}
+          </p>
+          <button type="button" onClick={() => void loadLinks()} className="btn-ghost mt-2 w-full">
+            Yeniden dene
+          </button>
+        </div>
+      ) : (
+        <p className="mt-4 text-sm text-muted-foreground">Takvim bağlantısı hazırlanıyor…</p>
+      )}
+      <GoogleShiftLinks shifts={shifts} ios={ios} />
     </div>
   );
 }

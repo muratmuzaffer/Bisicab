@@ -9,6 +9,7 @@ export function calendarFeedLinks(origin: string, feedPath: string) {
   const httpsUrl = `${origin}${feedPath}`;
   const webcalUrl = httpsUrl.replace(/^https?:\/\//, 'webcal://');
   return {
+    file: httpsUrl,
     download: `${httpsUrl}?download=1`,
     apple: webcalUrl,
     google: `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcalUrl)}`,

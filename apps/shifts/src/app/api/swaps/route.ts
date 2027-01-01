@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { denyWithoutDriverAccess } from '@/lib/driver-access';
 import { createSwap, fetchSwaps } from '@/lib/swap-server';
 import { normalizeCreateSwapInput } from '@/lib/swap-utils';
 import type { CreateShiftSwapInput } from '@/lib/types';
@@ -6,6 +7,9 @@ import type { CreateShiftSwapInput } from '@/lib/types';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
+  const denied = await denyWithoutDriverAccess();
+  if (denied) return denied;
+
   const swaps = await fetchSwaps(200);
   return NextResponse.json(
     { swaps },
@@ -14,6 +18,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const denied = await denyWithoutDriverAccess();
+  if (denied) return denied;
+
   try {
     const body = (await request.json()) as CreateShiftSwapInput;
 

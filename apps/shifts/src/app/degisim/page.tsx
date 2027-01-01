@@ -1,3 +1,4 @@
+import { hasDriverAccess } from '@/lib/driver-access';
 import { SwapClient } from '@/components/swap-client';
 import { fetchDriverNamesForMonth, fetchSwaps } from '@/lib/swap-server';
 import { fetchAvailableMonths, fetchScheduleWithSwaps } from '@/lib/supabase-server';
@@ -5,6 +6,9 @@ import { fetchAvailableMonths, fetchScheduleWithSwaps } from '@/lib/supabase-ser
 export const dynamic = 'force-dynamic';
 
 export default async function SwapPage() {
+  // Giriş yoksa veri hiç gönderilmez; giriş ekranını DriverIdentityProvider gösterir.
+  if (!(await hasDriverAccess())) return null;
+
   const available = await fetchAvailableMonths();
   const now = new Date();
   const year = available[0]?.year ?? now.getFullYear();

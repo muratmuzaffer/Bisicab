@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { denyWithoutDriverAccess } from '@/lib/driver-access';
 import { createDeal, fetchPublicDeals } from '@/lib/deal-server';
 import { validateDealInput } from '@/lib/deal-utils';
 import type { CreateDealInput } from '@/lib/deal-types';
@@ -6,6 +7,9 @@ import type { CreateDealInput } from '@/lib/deal-types';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
+  const denied = await denyWithoutDriverAccess();
+  if (denied) return denied;
+
   try {
     const deals = await fetchPublicDeals(100);
     return NextResponse.json(
@@ -19,6 +23,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const denied = await denyWithoutDriverAccess();
+  if (denied) return denied;
+
   try {
     const body = (await request.json()) as CreateDealInput;
     const validationError = validateDealInput({

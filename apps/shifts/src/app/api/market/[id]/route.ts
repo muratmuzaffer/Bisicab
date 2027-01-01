@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
+import { denyWithoutDriverAccess } from '@/lib/driver-access';
 import { acceptOffer, cancelListing, updateListingDetails } from '@/lib/market-server';
 import type { UpdateListingInput } from '@/lib/market-types';
 
 export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+  const denied = await denyWithoutDriverAccess();
+  if (denied) return denied;
+
   try {
     const body = (await request.json()) as { offerId?: string; actorName?: string };
 
@@ -19,6 +23,9 @@ export async function PATCH(request: Request, { params }: { params: { id: string
 }
 
 export async function PUT(request: Request, { params }: { params: { id: string } }) {
+  const denied = await denyWithoutDriverAccess();
+  if (denied) return denied;
+
   try {
     const body = (await request.json()) as UpdateListingInput;
 
@@ -35,6 +42,9 @@ export async function PUT(request: Request, { params }: { params: { id: string }
 }
 
 export async function DELETE(request: Request, { params }: { params: { id: string } }) {
+  const denied = await denyWithoutDriverAccess();
+  if (denied) return denied;
+
   try {
     const { searchParams } = new URL(request.url);
     const actorName = searchParams.get('actorName');

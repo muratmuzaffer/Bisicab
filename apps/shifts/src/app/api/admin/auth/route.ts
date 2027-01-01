@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { createSignedGrant } from '@/lib/signed-cookie';
 import { ADMIN_COOKIE_NAME } from '@/lib/admin-auth';
 
 export async function POST(request: Request) {
@@ -10,7 +11,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  cookies().set(ADMIN_COOKIE_NAME, '1', {
+  cookies().set(ADMIN_COOKIE_NAME, createSignedGrant(ADMIN_COOKIE_NAME, 60 * 60 * 8), {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',

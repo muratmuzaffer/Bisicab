@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { denyWithoutDriverAccess } from '@/lib/driver-access';
 import { createDealRequest } from '@/lib/deal-server';
 import { toPublicDeal, validateDealRequestInput } from '@/lib/deal-utils';
 import type { CreateDealRequestInput } from '@/lib/deal-types';
@@ -9,6 +10,9 @@ export async function POST(
   request: Request,
   { params }: { params: { id: string } }
 ) {
+  const denied = await denyWithoutDriverAccess();
+  if (denied) return denied;
+
   try {
     const body = (await request.json()) as CreateDealRequestInput;
     const validationError = validateDealRequestInput({

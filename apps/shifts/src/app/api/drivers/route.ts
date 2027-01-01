@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server';
+import { denyWithoutDriverAccess } from '@/lib/driver-access';
 import { fetchAllDriverNames, fetchAvailableMonths } from '@/lib/supabase-server';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
+  const denied = await denyWithoutDriverAccess();
+  if (denied) return denied;
+
   const available = await fetchAvailableMonths();
   const now = new Date();
   const currentYear = now.getFullYear();

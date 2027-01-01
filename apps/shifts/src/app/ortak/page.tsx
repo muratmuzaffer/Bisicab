@@ -1,7 +1,11 @@
+import { hasDriverAccess } from '@/lib/driver-access';
 import { OverlapClient } from '@/components/overlap-client';
 import { fetchAvailableMonths, fetchScheduleWithSwaps } from '@/lib/supabase-server';
 
 export default async function OverlapPage() {
+  // Giriş yoksa veri hiç gönderilmez; giriş ekranını DriverIdentityProvider gösterir.
+  if (!(await hasDriverAccess())) return null;
+
   const availableMonths = await fetchAvailableMonths();
   const now = new Date();
   const currentYear = now.getFullYear();

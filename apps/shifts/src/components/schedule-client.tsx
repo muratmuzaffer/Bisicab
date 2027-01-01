@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { AppShell } from '@/components/app-shell';
+import { CalendarExport } from '@/components/calendar-export';
 import { useDriverIdentity } from '@/components/driver-identity';
 import { MonthNavigator } from '@/components/month-navigator';
 import {
@@ -378,6 +379,11 @@ export function ScheduleClient({
                 <div className="card border-dashed p-6 text-center text-sm text-muted-foreground">
                   Bu ay için kayıtlı vardiya bulunamadı. Adınızı veya ayı kontrol edin.
                 </div>
+              )}
+
+              {/* Yalnızca kendi vardiyaları; başka sürücü aranırken gösterilmez. */}
+              {!search.trim() && myShifts.length > 0 && (
+                <CalendarExport shifts={myShifts} year={year} month={month} />
               )}
             </section>
           )}

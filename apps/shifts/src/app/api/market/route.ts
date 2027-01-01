@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server';
+import { denyWithoutDriverAccess } from '@/lib/driver-access';
 import { createListing, fetchListings } from '@/lib/market-server';
 import { normalizeIban, resolveExpiresAt, validateListingInput } from '@/lib/market-utils';
 import type { BoardDurationChoice, CreateListingInput } from '@/lib/market-types';
 
 export async function GET() {
+  const denied = await denyWithoutDriverAccess();
+  if (denied) return denied;
+
   const listings = await fetchListings(100);
   return NextResponse.json({ listings });
 }
@@ -16,6 +20,9 @@ function parseBoardHours(value: unknown): BoardDurationChoice | null {
 }
 
 export async function POST(request: Request) {
+  const denied = await denyWithoutDriverAccess();
+  if (denied) return denied;
+
   try {
     const body = (await request.json()) as CreateListingInput;
 

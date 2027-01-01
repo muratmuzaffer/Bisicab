@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
+import { denyWithoutDriverAccess } from '@/lib/driver-access';
 import fs from 'fs/promises';
 import { getLocalPdfPath } from '@/lib/local-schedule-store';
 
 export async function GET(request: Request) {
+  const denied = await denyWithoutDriverAccess();
+  if (denied) return denied;
+
   const { searchParams } = new URL(request.url);
   const year = parseInt(searchParams.get('year') ?? '', 10);
   const month = parseInt(searchParams.get('month') ?? '', 10);

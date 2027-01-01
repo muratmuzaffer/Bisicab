@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
+import { denyWithoutDriverAccess } from '@/lib/driver-access';
 import { createOffer } from '@/lib/market-server';
 import type { CreateOfferInput } from '@/lib/market-types';
 
 export async function POST(request: Request, { params }: { params: { id: string } }) {
+  const denied = await denyWithoutDriverAccess();
+  if (denied) return denied;
+
   try {
     const body = (await request.json()) as CreateOfferInput;
 

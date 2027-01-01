@@ -130,15 +130,15 @@ export function DriverIdentityProvider({ children }: { children: ReactNode }) {
   }, [logout]);
 
   const onAuthed = useCallback(
-    async (driverName: string, nextPhone?: string) => {
+    async (driverName: string) => {
       setName(driverName);
-      if (nextPhone) setPhone(nextPhone);
-      setAuthenticated(true);
-      void fetch('/api/visits', {
+      await fetch('/api/visits', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ driverName }),
       }).catch(() => undefined);
+      // Sunucu, sayfa verisini ancak giriş yapılınca gönderir.
+      window.location.reload();
     },
     [setName]
   );

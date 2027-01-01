@@ -1,3 +1,4 @@
+import { hasDriverAccess } from '@/lib/driver-access';
 import { ScheduleClient } from '@/components/schedule-client';
 import { fetchAvailableMonths, fetchScheduleWithSwaps } from '@/lib/supabase-server';
 
@@ -10,6 +11,9 @@ export default async function SchedulePage({
 }: {
   searchParams: { y?: string; m?: string };
 }) {
+  // Giriş yoksa veri hiç gönderilmez; giriş ekranını DriverIdentityProvider gösterir.
+  if (!(await hasDriverAccess())) return null;
+
   const availableMonths = await fetchAvailableMonths();
 
   let year: number;

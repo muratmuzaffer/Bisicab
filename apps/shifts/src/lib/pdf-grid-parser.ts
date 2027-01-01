@@ -24,14 +24,11 @@ interface TextItem {
   str: string;
   x: number;
   y: number;
+  width: number;
   page: number;
 }
 
-export async function parseBisiCabPdfWithPositions(
-  buffer: Buffer,
-  year: number,
-  month: number
-): Promise<ParsedShiftRow[]> {
+async function extractTextItems(buffer: Buffer): Promise<TextItem[]> {
   await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const data = new Uint8Array(buffer);
@@ -48,10 +45,92 @@ export async function parseBisiCabPdfWithPositions(
         str: it.str.trim(),
         x: Math.round((it as { transform: number[] }).transform[4] ?? 0),
         y: Math.round((it as { transform: number[] }).transform[5] ?? 0),
+        width: (it as { width: number }).width ?? 0,
         page: p,
       });
     }
   }
+
+  return allItems;
+}
+
+const MONTH_ABBR_TR = ['oca', 'şub', 'mar', 'nis', 'may', 'haz', 'tem', 'ağu', 'eyl', 'eki', 'kas', 'ara'];
+const DATE_HEADER = /^(\d{1,2})\.(Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara)$/i;
+
+/** Başlığı "1.Oca 2.Oca ..." olan, sicil numarasız aylık plan tablosu mu? */
+export function isDateHeaderPlanPdf(text: string): boolean {
+  return /İSİM\s*-\s*SOYİSİM/.test(text) && /\d{1,2}\.(Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara)/.test(text);
+}
+
+export async function parseDateHeaderPlanPdf(
+  buffer: Buffer,
+  year: number,
+  month: number
+): Promise<ParsedShiftRow[]> {
+  const items = await extractTextItems(buffer);
+  const center = (i: TextItem) => i.x + i.width / 2;
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const rows: ParsedShiftRow[] = [];
+
+  for (const page of new Set(items.map((i) => i.page))) {
+    const pageItems = items.filter((i) => i.page === page);
+    const cols = pageItems.flatMap((i) => {
+      const m = i.str.match(DATE_HEADER);
+      return m ? [{ day: Number(m[1]), abbr: m[2]!.toLocaleLowerCase('tr-TR'), x: center(i), y: i.y }] : [];
+    });
+    if (cols.length === 0) continue;
+
+    if (cols.some((c) => MONTH_ABBR_TR.indexOf(c.abbr) + 1 !== month)) {
+      throw new Error('PDF başlığındaki ay, seçilen ayla uyuşmuyor');
+    }
+    if (new Set(cols.map((c) => c.day)).size !== daysInMonth) {
+      throw new Error('PDF tablo başlığı okunamadı');
+    }
+
+    const headerY = cols[0]!.y;
+    const firstColX = Math.min(...cols.map((c) => c.x));
+    const colWidth = (Math.max(...cols.map((c) => c.x)) - firstColX) / (daysInMonth - 1);
+    const tableItems = pageItems.filter((i) => i.y < headerY - 2);
+    const slots = tableItems.filter((i) => slotFromToken(i.str));
+    const names = tableItems.filter(
+      (i) => center(i) < firstColX - colWidth / 2 && /\p{L}{2,}/u.test(i.str)
+    );
+
+    for (const item of slots) {
+      const driverName = names
+        .filter((n) => Math.abs(n.y - item.y) <= 3)
+        .sort((a, b) => a.x - b.x)
+        .map((n) => n.str)
+        .join(' ')
+        .replace(/\s+/g, ' ');
+      const day = Math.round((center(item) - firstColX) / colWidth) + 1;
+      if (!driverName || day < 1 || day > daysInMonth) {
+        throw new Error('PDF vardiya hücresi bir sürücü veya günle eşleştirilemedi');
+      }
+
+      const { slot, hours } = slotFromToken(item.str)!;
+      const times = SLOT_TIMES[slot] ?? SLOT_TIMES[slot.replace('*', '')];
+      rows.push({
+        driverName,
+        shiftDate: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+        startTime: times?.start,
+        endTime: times?.end,
+        durationHours: hours,
+        slotLabel: `${slot} ${hours}s`,
+      });
+    }
+  }
+
+  if (rows.length === 0) throw new Error('PDF içinde vardiya bulunamadı');
+  return rows;
+}
+
+export async function parseBisiCabPdfWithPositions(
+  buffer: Buffer,
+  year: number,
+  month: number
+): Promise<ParsedShiftRow[]> {
+  const allItems = await extractTextItems(buffer);
 
   const dayCols = allItems
     .filter((i) => i.page === 1 && i.y >= 540 && i.y <= 550 && /^\d{1,2}$/.test(i.str))

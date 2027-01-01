@@ -27,6 +27,14 @@ export function normalizeTrAscii(text: string): string {
     .replace(/û/g, 'u');
 }
 
+/** Supabase Storage anahtarları ASCII olmalı; Türkçe karakter ve boşlukları sadeleştirir. */
+export function storageSafeFilename(filename: string): string {
+  return normalizeTrAscii(filename.normalize('NFC'))
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9._-]+/g, '_');
+}
+
 /** PDF metni veya dosya adından ay/yıl çıkarır. */
 export function detectMonthYear(
   text: string,

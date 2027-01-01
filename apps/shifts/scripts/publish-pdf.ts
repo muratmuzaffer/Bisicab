@@ -3,8 +3,13 @@ import path from 'node:path';
 import pdf from 'pdf-parse';
 import { createClient } from '@supabase/supabase-js';
 import { config } from 'dotenv';
-import { parseBisiCabPdfWithPositions } from '../src/lib/pdf-grid-parser';
-import { detectMonthYear } from '../src/lib/month-detect';
+import {
+  isDateHeaderPlanPdf,
+  parseBisiCabPdfWithPositions,
+  parseDateHeaderPlanPdf,
+} from '../src/lib/pdf-grid-parser';
+import { formatMonthYear } from '../src/lib/utils';
+import { detectMonthYear, storageSafeFilename } from '../src/lib/month-detect';
 import { dedupeParsedRows } from '../src/lib/dedupe';
 import { saveLocalSchedule } from '../src/lib/local-schedule-store';
 
@@ -37,18 +42,21 @@ async function main() {
   const { year, month } = detected;
   console.log(`Detected: ${year}-${month} (${detected.source}) from ${filename}`);
 
-  const rawRows = await parseBisiCabPdfWithPositions(buffer, year, month);
+  const parse = isDateHeaderPlanPdf(parsed.text)
+    ? parseDateHeaderPlanPdf
+    : parseBisiCabPdfWithPositions;
+  const rawRows = await parse(buffer, year, month);
   const rows = dedupeParsedRows(rawRows);
   console.log(`Parsed ${rows.length} shifts, ${new Set(rows.map((r) => r.driverName)).size} drivers`);
 
-  const title = `Ağustos ${year} Vardiya Çizelgesi`;
+  const title = `${formatMonthYear(year, month)} Vardiya Çizelgesi`;
   await saveLocalSchedule(year, month, title, rows, true, buffer, filename);
   console.log('Saved locally');
 
   const supabase = createClient(url, key);
   let pdfUrl: string | null = null;
 
-  const storagePath = `${year}/${month}/${Date.now()}-${filename}`;
+  const storagePath = `${year}/${month}/${Date.now()}-${storageSafeFilename(filename)}`;
   const { error: uploadError } = await supabase.storage
     .from('shift-schedules')
     .upload(storagePath, buffer, { contentType: 'application/pdf', upsert: true });

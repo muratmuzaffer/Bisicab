@@ -4,6 +4,7 @@ import type { ParsedShiftRow } from '@/lib/types';
 import { isAdminAuthed } from '@/lib/admin-auth';
 import { saveLocalSchedule } from '@/lib/local-schedule-store';
 import { dedupeParsedRows } from '@/lib/dedupe';
+import { storageSafeFilename } from '@/lib/month-detect';
 
 function getServiceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -60,7 +61,7 @@ export async function POST(request: Request) {
       let pdfUrl: string | null = null;
 
       if (pdfBuffer && pdfFilename) {
-        const storagePath = `${year}/${month}/${Date.now()}-${pdfFilename}`;
+        const storagePath = `${year}/${month}/${Date.now()}-${storageSafeFilename(pdfFilename)}`;
         const { error: uploadError } = await supabase.storage
           .from('shift-schedules')
           .upload(storagePath, pdfBuffer, { contentType: 'application/pdf', upsert: true });

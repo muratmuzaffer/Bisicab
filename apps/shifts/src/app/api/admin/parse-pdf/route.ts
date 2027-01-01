@@ -2,7 +2,11 @@ import { NextResponse } from 'next/server';
 import pdf from 'pdf-parse';
 import { parseShiftText } from '@/lib/schedule-data';
 import { isAdminAuthed } from '@/lib/admin-auth';
-import { parseBisiCabPdfWithPositions } from '@/lib/pdf-grid-parser';
+import {
+  isDateHeaderPlanPdf,
+  parseBisiCabPdfWithPositions,
+  parseDateHeaderPlanPdf,
+} from '@/lib/pdf-grid-parser';
 import { dedupeParsedRows } from '@/lib/dedupe';
 import { detectMonthYear } from '@/lib/month-detect';
 
@@ -31,9 +35,12 @@ export async function POST(request: Request) {
     const year = detected?.year ?? formYear ?? new Date().getFullYear();
     const month = detected?.month ?? formMonth ?? new Date().getMonth() + 1;
 
-    const rawRows = isBisiCabVardiyaPdf(parsed.text)
-      ? await parseBisiCabPdfWithPositions(buffer, year, month)
-      : parseShiftText(parsed.text, year, month);
+    const isDatePlan = isDateHeaderPlanPdf(parsed.text);
+    const rawRows = isDatePlan
+      ? await parseDateHeaderPlanPdf(buffer, year, month)
+      : isBisiCabVardiyaPdf(parsed.text)
+        ? await parseBisiCabPdfWithPositions(buffer, year, month)
+        : parseShiftText(parsed.text, year, month);
     const rows = dedupeParsedRows(rawRows);
 
     return NextResponse.json({
@@ -44,7 +51,7 @@ export async function POST(request: Request) {
       detectedSource: detected?.source ?? null,
       driverCount: new Set(rows.map((r) => r.driverName)).size,
       removedDuplicates: rawRows.length - rows.length,
-      parser: isBisiCabVardiyaPdf(parsed.text) ? 'grid' : 'text',
+      parser: isDatePlan || isBisiCabVardiyaPdf(parsed.text) ? 'grid' : 'text',
     });
   } catch (err) {
     return NextResponse.json(

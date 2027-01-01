@@ -1,5 +1,9 @@
-data/
+data/pdfs/
+data/**/*.pdf
 pdfs/
 swaps.json
 .vercel
 .env*
+# Yerel çizelge JSON'ları deploy'a girebilsin (B1 4s vb. PDF süreleri)
+!data/schedules/
+!data/schedules/*.json

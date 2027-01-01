@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
-import { Plus_Jakarta_Sans } from 'next/font/google';
-import { DriverIdentityProvider } from '@/components/driver-identity';
+import { Inter } from 'next/font/google';
 import { SITE_URL } from '@/lib/public-pages';
 import './globals.css';
 
-const fontSans = Plus_Jakarta_Sans({
+const fontSans = Inter({
   subsets: ['latin', 'latin-ext'],
   variable: '--font-sans',
   display: 'swap',
@@ -27,9 +26,7 @@ export const viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="tr" className={fontSans.variable}>
-      <body className="font-sans">
-        <DriverIdentityProvider>{children}</DriverIdentityProvider>
-      </body>
+      <body className="font-sans">{children}</body>
     </html>
   );
 }

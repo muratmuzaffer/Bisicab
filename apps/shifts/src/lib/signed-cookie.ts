@@ -14,10 +14,23 @@ export function createSignedGrant(scope: string, maxAgeSec: number): string {
   return `${exp}.${signature(`${scope}:${exp}`)}`;
 }
 
+/** Süresiz, kişiye özel bağlantı imzası (ör. takvim aboneliği). */
+export function signValue(scope: string, value: string): string {
+  return signature(`${scope}:${value}`);
+}
+
+export function isValidSignature(scope: string, value: string, sig: string): boolean {
+  return safeEqual(sig, signValue(scope, value));
+}
+
+function safeEqual(a: string, b: string): boolean {
+  const given = Buffer.from(a);
+  const expected = Buffer.from(b);
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}
+
 export function isValidSignedGrant(scope: string, raw: string | undefined): boolean {
   const [exp, sig] = (raw ?? '').split('.');
   if (!exp || !sig || !/^\d+$/.test(exp) || Number(exp) <= Date.now() / 1000) return false;
-  const given = Buffer.from(sig);
-  const expected = Buffer.from(signature(`${scope}:${exp}`));
-  return given.length === expected.length && timingSafeEqual(given, expected);
+  return safeEqual(sig, signature(`${scope}:${exp}`));
 }

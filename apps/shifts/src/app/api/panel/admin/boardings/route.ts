@@ -15,12 +15,12 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const date = searchParams.get('date') ?? undefined;
     const format = searchParams.get('format');
-    const rows = await listBoardings(date || undefined);
-    const day = date || todayIsoDateIstanbul();
 
     if (format === 'xlsx' || format === 'excel') {
-      const buffer = await boardingsToXlsxBuffer(rows, day);
-      const filename = `GUNLUK-BINIS-VERILERI-${day}.xlsx`;
+      // Tek dosya, her gün ayrı sekme — tarih filtresi yok
+      const allRows = await listBoardings();
+      const buffer = await boardingsToXlsxBuffer(allRows);
+      const filename = 'GUNLUK-BINIS-VERILERI.xlsx';
       return new NextResponse(new Uint8Array(buffer), {
         headers: {
           'Content-Type':
@@ -31,6 +31,9 @@ export async function GET(request: Request) {
         },
       });
     }
+
+    const rows = await listBoardings(date || undefined);
+    const day = date || todayIsoDateIstanbul();
 
     if (format === 'csv') {
       const csv = boardingsToCsv(rows);

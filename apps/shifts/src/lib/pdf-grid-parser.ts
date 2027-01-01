@@ -4,6 +4,7 @@ import {
   resolveShiftTimes,
   slotFromToken,
 } from './shift-styles';
+import { openPdfDocument } from './pdf-load';
 
 interface TextItem {
   str: string;
@@ -14,26 +15,30 @@ interface TextItem {
 }
 
 async function extractTextItems(buffer: Buffer): Promise<TextItem[]> {
-  await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
-  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  const data = new Uint8Array(buffer);
-  const doc = await pdfjs.getDocument({ data, useSystemFonts: true, verbosity: 0 }).promise;
+  const doc = await openPdfDocument(buffer);
 
   const allItems: TextItem[] = [];
 
-  for (let p = 1; p <= doc.numPages; p++) {
-    const page = await doc.getPage(p);
-    const content = await page.getTextContent();
-    for (const it of content.items) {
-      if (!('str' in it) || !it.str.trim()) continue;
-      allItems.push({
-        str: it.str.trim(),
-        x: Math.round((it as { transform: number[] }).transform[4] ?? 0),
-        y: Math.round((it as { transform: number[] }).transform[5] ?? 0),
-        width: (it as { width: number }).width ?? 0,
-        page: p,
-      });
+  try {
+    for (let p = 1; p <= doc.numPages; p++) {
+      const page = await doc.getPage(p);
+      const content = await page.getTextContent();
+      for (const it of content.items) {
+        if (!it || typeof it !== 'object' || !('str' in it)) continue;
+        const str = String((it as { str: string }).str).trim();
+        if (!str) continue;
+        const transform = (it as { transform?: number[] }).transform;
+        allItems.push({
+          str,
+          x: Math.round(transform?.[4] ?? 0),
+          y: Math.round(transform?.[5] ?? 0),
+          width: (it as { width?: number }).width ?? 0,
+          page: p,
+        });
+      }
     }
+  } finally {
+    await doc.destroy?.().catch(() => undefined);
   }
 
   return allItems;
@@ -154,7 +159,7 @@ export async function parseBisiCabPdfWithPositions(
         !/^[-–—]+$/.test(i.str) &&
         !/^\d{2,}s$/.test(i.str) &&
         !/^[FBSDO]\*?\d?$/.test(i.str) &&
-        !/^[FB]\d+$/.test(i.str) &&
+        !/^[FB]\d+\*?$/.test(i.str) &&
         !/^(4|8)s$/.test(i.str) &&
         !/Vardiyasi|Toplam|GUNLUK/i.test(i.str)
     );

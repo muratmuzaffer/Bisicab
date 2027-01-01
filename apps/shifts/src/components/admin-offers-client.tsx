@@ -1,16 +1,13 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { CheckCircle2, Gavel, Loader2, Pencil, Store, Trash2 } from 'lucide-react';
 import {
-  CheckCircle2,
-  Gavel,
-  Loader2,
-  Lock,
-  Pencil,
-  Store,
-  Trash2,
-} from 'lucide-react';
+  AdminLogin,
+  AdminNotice,
+  AdminShell,
+  useAdminSessionCheck,
+} from '@/components/admin-shell';
 import type { AdminMarketOfferRow, ShiftMarketListing } from '@/lib/market-types';
 import {
   formatPrice,
@@ -58,6 +55,7 @@ export function AdminOffersClient() {
   const [editPrice, setEditPrice] = useState('');
   const [savingListingId, setSavingListingId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
+  useAdminSessionCheck(setAuthed);
   const [error, setError] = useState('');
 
   const loadAll = useCallback(async () => {
@@ -228,79 +226,23 @@ export function AdminOffersClient() {
 
   if (!authed) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas p-4">
-        <form
-          onSubmit={handleLogin}
-          className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-card"
-        >
-          <div className="mb-6 text-center">
-            <Lock className="mx-auto mb-3 h-10 w-10 text-brand-dark" />
-            <h1 className="text-xl font-bold">Pazar Yönetimi</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Yönetici girişi</p>
-          </div>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Şifre"
-            className="mb-4 w-full rounded-xl border border-border px-4 py-3 outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
-          />
-          {authError && <p className="mb-3 text-sm text-danger">{authError}</p>}
-          <button
-            type="submit"
-            className="w-full rounded-xl bg-brand-dark py-3 font-semibold text-brand hover:bg-surface"
-          >
-            Giriş
-          </button>
-        </form>
-      </div>
+      <AdminLogin
+        title="Pazar Yönetimi"
+        description="Devam etmek için yönetici şifresini girin."
+        password={password}
+        onPasswordChange={setPassword}
+        onSubmit={handleLogin}
+        error={authError}
+        backHref="/yonetim"
+        backLabel="Yönetime dön"
+      />
     );
   }
 
   return (
-    <div className="min-h-screen bg-canvas">
-      <header className="border-b border-border bg-brand-dark px-6 py-4 text-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
-          <h1 className="text-xl font-bold">
-            <span className="text-brand">Bisi</span>Cab · Pazar Yönetimi
-          </h1>
-          <nav className="flex flex-wrap gap-2 text-sm font-semibold">
-            <Link
-              href="/yonetim"
-              className="rounded-lg px-3 py-1.5 text-white/80 transition hover:bg-white/10 hover:text-white"
-            >
-              Yönetim
-            </Link>
-            <Link
-              href="/yonetim/suruculer"
-              className="rounded-lg px-3 py-1.5 text-white/80 transition hover:bg-white/10 hover:text-white"
-            >
-              Sürücüler
-            </Link>
-            <Link
-              href="/yonetim/teklifler"
-              className="rounded-lg bg-brand px-3 py-1.5 text-brand-dark"
-            >
-              Pazar
-            </Link>
-            <Link
-              href="/yonetim/firsatlar"
-              className="rounded-lg px-3 py-1.5 text-white/80 transition hover:bg-white/10 hover:text-white"
-            >
-              Fırsatlar
-            </Link>
-          </nav>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl space-y-6 p-6">
-        {message && (
-          <div className="flex items-center gap-2 rounded-xl bg-shift8-light px-4 py-3 text-shift8-dark">
-            <CheckCircle2 className="h-5 w-5" />
-            {message}
-          </div>
-        )}
-        {error && <div className="rounded-xl bg-red-50 px-4 py-3 text-danger">{error}</div>}
+    <AdminShell title="Pazar Yönetimi" maxWidth="max-w-6xl">
+      {message && <AdminNotice tone="success">{message}</AdminNotice>}
+      {error && <AdminNotice tone="error">{error}</AdminNotice>}
 
         <section className="rounded-2xl bg-white p-6 shadow-card">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -526,7 +468,6 @@ export function AdminOffersClient() {
             </div>
           )}
         </section>
-      </main>
-    </div>
+    </AdminShell>
   );
 }

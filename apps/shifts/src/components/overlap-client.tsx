@@ -101,7 +101,7 @@ function DriverSlot({
         )}
       </div>
       {open && suggestions.length > 0 && (
-        <ul className="absolute z-30 mt-1 max-h-48 w-full overflow-y-auto rounded-xl border border-border bg-white py-1 shadow-lg">
+        <ul className="absolute z-30 mt-1 max-h-48 w-full overflow-y-auto rounded-xl border border-border bg-white py-1">
           {suggestions.map((name) => (
             <li key={name}>
               <button
@@ -210,7 +210,7 @@ export function OverlapClient({
     <AppShell
       title={
         <>
-          <span className="text-brand">Ortak</span> Mesai
+          <span className="border-b-2 border-brand">Ortak</span> Mesai
         </>
       }
       subtitle={formatMonthYear(year, month)}

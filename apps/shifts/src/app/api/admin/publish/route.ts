@@ -64,10 +64,17 @@ export async function POST(request: Request) {
         const storagePath = `${year}/${month}/${Date.now()}-${storageSafeFilename(pdfFilename)}`;
         const { error: uploadError } = await supabase.storage
           .from('shift-schedules')
-          .upload(storagePath, pdfBuffer, { contentType: 'application/pdf', upsert: true });
+          .upload(storagePath, pdfBuffer, {
+            contentType: 'application/pdf',
+            upsert: true,
+            cacheControl: '3600',
+          });
 
         if (uploadError) {
-          throw new Error(`PDF yüklenemedi: ${uploadError.message}`);
+          const hint = /row-level security|RLS|policy/i.test(uploadError.message)
+            ? ' Supabase SQL Editor’da 0034_shift_schedules_storage.sql migration’ını çalıştırın.'
+            : '';
+          throw new Error(`PDF yüklenemedi: ${uploadError.message}.${hint}`);
         }
 
         const { data: urlData } = supabase.storage.from('shift-schedules').getPublicUrl(storagePath);

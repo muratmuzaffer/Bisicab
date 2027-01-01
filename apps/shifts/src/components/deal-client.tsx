@@ -142,14 +142,14 @@ export function DealClient({ initialDeals }: DealClientProps) {
     <AppShell
       title={
         <>
-          <span className="text-brand">Bisi</span>Cab Fırsatlar
+          <span className="border-b-2 border-brand">Bisi</span>Cab Fırsatlar
         </>
       }
       subtitle="Sürücülere indirim ve uygun ürün"
     >
       <section className="animate-slide-up mb-6">
         <div className="card overflow-hidden">
-          <div className="bg-gradient-to-br from-brand/10 via-white to-shift8-light/30 px-5 py-5 sm:px-8 sm:py-6">
+          <div className="border-b border-border/70 bg-white px-5 py-5 sm:px-8 sm:py-6">
             <div className="flex items-start gap-3 sm:items-center sm:gap-4">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand text-brand-dark sm:h-12 sm:w-12">
                 <Gift className="h-5 w-5 sm:h-6 sm:w-6" />

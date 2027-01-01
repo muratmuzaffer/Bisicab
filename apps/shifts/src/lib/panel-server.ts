@@ -3,6 +3,7 @@ import {
   createLocalBoarding,
   deleteLocalBoardings,
   listLocalBoardings,
+  updateLocalBoarding,
 } from './local-panel-store';
 import { PANEL_FARE_TRY } from './panel-stops';
 import type { BoardingEntry, CreateBoardingInput } from './panel-types';
@@ -77,47 +78,7 @@ export async function listBoardings(tripDate?: string): Promise<BoardingEntry[]>
 }
 
 export async function createBoarding(input: CreateBoardingInput): Promise<BoardingEntry> {
-  const personnelName = input.personnelName.trim();
-  const boardingStop = input.boardingStop.trim();
-  const alightingStop = input.alightingStop.trim();
-  if (!personnelName) throw new Error('Personel seçin');
-  if (!boardingStop) throw new Error('Biniş durağı seçin');
-  if (!alightingStop) throw new Error('İniş durağı seçin');
-  if (boardingStop === alightingStop) throw new Error('Biniş ve iniş aynı olamaz');
-
-  const women = Math.max(0, Math.floor(Number(input.women) || 0));
-  const men = Math.max(0, Math.floor(Number(input.men) || 0));
-  const children = Math.max(0, Math.floor(Number(input.children) || 0));
-  const total = women + men + children;
-  if (total <= 0) throw new Error('En az bir yolcu seçin');
-  if (total > 3) throw new Error('En fazla 3 yolcu');
-
-  const tripDate = input.tripDate?.trim() || todayIsoDateIstanbul();
-  const priceTry = input.priceTry ?? PANEL_FARE_TRY;
-  const offRoute = input.offRoute?.trim() || null;
-  const messageText = buildBoardingMessage({
-    tripDate,
-    personnelName,
-    boardingStop,
-    alightingStop,
-    offRoute,
-    women,
-    men,
-    children,
-    priceTry,
-  });
-
-  const payload: CreateBoardingInput = {
-    tripDate,
-    personnelName,
-    boardingStop,
-    alightingStop,
-    offRoute,
-    women,
-    men,
-    children,
-    priceTry,
-  };
+  const payload = normalizeBoardingInput(input);
 
   if (!isSupabaseConfigured()) {
     if (!canUseLocalFallback()) throw new Error('Supabase yapılandırılmamış');
@@ -129,17 +90,17 @@ export async function createBoarding(input: CreateBoardingInput): Promise<Boardi
     const { data, error } = await supabase
       .from(TABLE)
       .insert({
-        trip_date: tripDate,
-        personnel_name: personnelName,
-        boarding_stop: boardingStop,
-        alighting_stop: alightingStop,
-        off_route: offRoute,
-        women,
-        men,
-        children,
+        trip_date: payload.tripDate,
+        personnel_name: payload.personnelName,
+        boarding_stop: payload.boardingStop,
+        alighting_stop: payload.alightingStop,
+        off_route: payload.offRoute,
+        women: payload.women,
+        men: payload.men,
+        children: payload.children,
         payment_method: 'ONAYLANDI',
-        price_try: priceTry,
-        message_text: messageText,
+        price_try: payload.priceTry,
+        message_text: buildBoardingMessage(payload),
       })
       .select('*')
       .single();
@@ -159,6 +120,110 @@ export async function createBoarding(input: CreateBoardingInput): Promise<Boardi
   } catch (err) {
     if (canUseLocalFallback() && !(err instanceof Error && err.message.includes('migration'))) {
       return createLocalBoarding(payload);
+    }
+    throw err;
+  }
+}
+
+function normalizeBoardingInput(input: CreateBoardingInput): CreateBoardingInput & {
+  tripDate: string;
+  priceTry: number;
+  offRoute: string | null;
+  viaStops: string[];
+} {
+  const personnelName = input.personnelName.trim();
+  const boardingStop = input.boardingStop.trim();
+  const alightingStop = input.alightingStop.trim();
+  if (!personnelName) throw new Error('Personel seçin');
+  if (!boardingStop) throw new Error('Biniş durağı seçin');
+  if (!alightingStop) throw new Error('İniş durağı seçin');
+
+  const women = Math.max(0, Math.floor(Number(input.women) || 0));
+  const men = Math.max(0, Math.floor(Number(input.men) || 0));
+  const children = Math.max(0, Math.floor(Number(input.children) || 0));
+  const total = women + men + children;
+  if (total <= 0) throw new Error('En az bir yolcu seçin');
+  if (total > 3) throw new Error('En fazla 3 yolcu');
+
+  const tripDate = input.tripDate?.trim() || todayIsoDateIstanbul();
+  const rawPrice = Number(input.priceTry);
+  const priceTry = Number.isFinite(rawPrice)
+    ? Math.round(Math.max(0, rawPrice) * 100) / 100
+    : PANEL_FARE_TRY;
+  const viaStops = (input.viaStops ?? []).map((s) => s.trim()).filter(Boolean);
+  const offRoute = input.offRoute?.trim() || null;
+
+  return {
+    tripDate,
+    personnelName,
+    boardingStop,
+    alightingStop,
+    viaStops,
+    offRoute,
+    women,
+    men,
+    children,
+    priceTry,
+  };
+}
+
+export async function updateBoarding(
+  id: string,
+  input: CreateBoardingInput
+): Promise<BoardingEntry> {
+  const boardingId = id.trim();
+  if (!boardingId) throw new Error('Kayıt seçilmedi');
+  const payload = normalizeBoardingInput(input);
+  const messageText = buildBoardingMessage(payload);
+
+  if (!isSupabaseConfigured()) {
+    if (!canUseLocalFallback()) throw new Error('Supabase yapılandırılmamış');
+    return updateLocalBoarding(boardingId, payload);
+  }
+
+  try {
+    const supabase = getServiceClient();
+    const { data: existing, error: fetchError } = await supabase
+      .from(TABLE)
+      .select('*')
+      .eq('id', boardingId)
+      .maybeSingle();
+
+    if (fetchError) {
+      if (isMissingTableError(fetchError) && canUseLocalFallback()) {
+        return updateLocalBoarding(boardingId, payload);
+      }
+      throw new Error(fetchError.message);
+    }
+    if (!existing) throw new Error('Kayıt bulunamadı');
+
+    const row = mapRow(existing as Record<string, unknown>);
+    if (row.personnelName.trim() !== payload.personnelName) {
+      throw new Error('Bu kayıt sana ait değil; sadece kendi kaydını güncelleyebilirsin.');
+    }
+
+    const { data, error } = await supabase
+      .from(TABLE)
+      .update({
+        trip_date: payload.tripDate,
+        boarding_stop: payload.boardingStop,
+        alighting_stop: payload.alightingStop,
+        off_route: payload.offRoute,
+        women: payload.women,
+        men: payload.men,
+        children: payload.children,
+        price_try: payload.priceTry,
+        message_text: messageText,
+      })
+      .eq('id', boardingId)
+      .select('*')
+      .single();
+
+    if (error) throw new Error(error.message);
+    return mapRow(data as Record<string, unknown>);
+  } catch (err) {
+    if (canUseLocalFallback() && !(err instanceof Error && err.message.includes('migration'))) {
+      return updateLocalBoarding(boardingId, payload);
     }
     throw err;
   }

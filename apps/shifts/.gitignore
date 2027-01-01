@@ -7,3 +7,4 @@ swaps.json
 # Yerel çizelge JSON'ları deploy'a girebilsin (B1 4s vb. PDF süreleri)
 !data/schedules/
 !data/schedules/*.json
+data/nav-flags.json

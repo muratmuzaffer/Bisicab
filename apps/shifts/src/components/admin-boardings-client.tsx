@@ -2,11 +2,23 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, Loader2, Lock, Trash2 } from 'lucide-react';
+import { Download, Loader2, Trash2 } from 'lucide-react';
+import { AppShell } from '@/components/app-shell';
+import { useOptionalDriverIdentity } from '@/components/driver-identity';
 import type { BoardingEntry } from '@/lib/panel-types';
+import { excelBoardingColumns } from '@/lib/panel-stops';
 import { formatDateTrDots, formatPriceTr, todayIsoDateIstanbul } from '@/lib/panel-utils';
+import { isPanelOnlyUser } from '@/lib/user-restrictions';
+
+const PANEL_ADMIN_TITLE = (
+  <>
+    <span className="border-b-2 border-brand">Bisi</span>cab Panel Admin
+  </>
+);
 
 export function AdminBoardingsClient() {
+  const identity = useOptionalDriverIdentity();
+  const chiefNoPassword = isPanelOnlyUser(identity?.name);
   const [adminPassword, setAdminPassword] = useState('');
   const [authed, setAuthed] = useState(false);
   const [authError, setAuthError] = useState('');
@@ -17,6 +29,7 @@ export function AdminBoardingsClient() {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
   const [downloading, setDownloading] = useState(false);
+  const [bootDone, setBootDone] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -40,12 +53,20 @@ export function AdminBoardingsClient() {
       setError(err instanceof Error ? err.message : 'Okunamadı');
     } finally {
       setLoading(false);
+      setBootDone(true);
     }
   }, [date]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Şef oturumu geç gelirse (panel skip gate) yeniden dene
+  useEffect(() => {
+    if (!chiefNoPassword || authed) return;
+    if (!identity?.authenticated) return;
+    void load();
+  }, [chiefNoPassword, identity?.authenticated, authed, load]);
 
   const allSelected = rows.length > 0 && selected.size === rows.length;
   const selectedCount = selected.size;
@@ -113,7 +134,7 @@ export function AdminBoardingsClient() {
     setDownloading(true);
     setError('');
     try {
-      const res = await fetch(`/api/panel/admin/boardings?date=${date}&format=xlsx`, {
+      const res = await fetch(`/api/panel/admin/boardings?format=xlsx`, {
         cache: 'no-store',
       });
       if (!res.ok) {
@@ -128,7 +149,7 @@ export function AdminBoardingsClient() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `GUNLUK-BINIS-VERILERI-${date}.xlsx`;
+      a.download = 'GUNLUK-BINIS-VERILERI.xlsx';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -146,101 +167,97 @@ export function AdminBoardingsClient() {
   );
 
   if (!authed) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F7F8F7] p-6">
-        <form
-          onSubmit={(e) => void handleLogin(e)}
-          className="w-full max-w-sm space-y-4 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-neutral-100"
-        >
-          <div className="flex items-center gap-2 text-lg font-bold text-neutral-900">
-            <Lock className="h-5 w-5 text-[#2E9B45]" />
-            Panel Admin
+    // Şef: şifre formu yok — oturumla doğrudan erişim
+    if (chiefNoPassword || !bootDone) {
+      return (
+        <AppShell title={PANEL_ADMIN_TITLE} subtitle="Biniş kayıtları yönetimi">
+          <div className="flex flex-col items-center justify-center gap-4 py-20">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            {bootDone && chiefNoPassword && !identity?.authenticated ? (
+              <p className="max-w-xs text-center text-xs leading-relaxed text-muted-foreground">
+                Panel Admin için önce Can Ateşgüneş hesabıyla giriş yapın.
+              </p>
+            ) : null}
           </div>
-          <p className="text-sm text-neutral-500">Biniş kayıtlarını görmek için şifre gir.</p>
-          {authError && (
-            <p className="rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
-              {authError}
+        </AppShell>
+      );
+    }
+
+    return (
+      <AppShell title={PANEL_ADMIN_TITLE} subtitle="Biniş kayıtları yönetimi">
+        <div className="flex justify-center py-6">
+          <form
+            onSubmit={(e) => void handleLogin(e)}
+            className="w-full max-w-sm border border-border/70 p-8"
+          >
+            <p className="zara-eyebrow">BisiCab</p>
+            <h2 className="mt-3 text-sm tracking-zara-wide">Panel Admin</h2>
+            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+              Biniş kayıtlarını görmek için şifre girin.
             </p>
-          )}
-          <input
-            type="password"
-            className="w-full rounded-2xl border border-neutral-200 px-4 py-3 text-sm outline-none focus:border-[#2E9B45] focus:ring-2 focus:ring-[#2E9B45]/20"
-            placeholder="Şifre"
-            value={adminPassword}
-            onChange={(e) => setAdminPassword(e.target.value)}
-            autoComplete="current-password"
-            required
-          />
-          <button
-            type="submit"
-            className="w-full rounded-full bg-[#2E9B45] py-3 text-sm font-bold text-white shadow-lg shadow-[#2E9B45]/25"
-          >
-            Giriş
-          </button>
-          <Link
-            href="/panel"
-            className="block text-center text-sm font-semibold text-[#2E9B45] hover:underline"
-          >
-            Panele dön
-          </Link>
-        </form>
-      </div>
+
+            <label className="mt-10 block">
+              <span className="zara-eyebrow">Şifre</span>
+              <input
+                type="password"
+                className="input-field mt-1"
+                value={adminPassword}
+                onChange={(e) => setAdminPassword(e.target.value)}
+                autoComplete="current-password"
+                autoFocus
+                required
+              />
+            </label>
+
+            {authError && (
+              <p className="mt-4 text-[10px] font-medium uppercase tracking-zara text-danger">
+                {authError}
+              </p>
+            )}
+
+            <button type="submit" className="btn-primary mt-8 w-full">
+              Giriş
+            </button>
+
+            <Link
+              href="/panel"
+              className="zara-eyebrow mt-6 block text-center transition hover:text-foreground"
+            >
+              Panele dön
+            </Link>
+          </form>
+        </div>
+      </AppShell>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F8F7]">
-      <header className="border-b border-[#2E9B45]/20 bg-[#2E9B45] px-6 py-4 text-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
-          <h1 className="text-xl font-bold">
-            <span className="text-[#F5C518]">Bisi</span>cab Biniş Admin
-          </h1>
-          <nav className="flex flex-wrap gap-2 text-sm font-semibold">
-            <Link
-              href="/panel"
-              className="rounded-full bg-white/15 px-3 py-1.5 text-white hover:bg-white/25"
-            >
-              Panel
-            </Link>
-            <Link
-              href="/panel/admin"
-              className="rounded-full bg-[#F5C518] px-3 py-1.5 text-[#1a1a1a]"
-            >
-              Admin
-            </Link>
-          </nav>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl space-y-4 p-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <label className="text-sm font-bold text-neutral-700">
-            Tarih
+    <AppShell title={PANEL_ADMIN_TITLE} subtitle="Biniş kayıtları yönetimi" maxWidth="6xl">
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <label className="block">
+            <span className="zara-eyebrow">Tarih</span>
             <input
               type="date"
-              className="mt-1 block rounded-2xl border border-neutral-200 bg-white px-3 py-2 text-sm"
+              className="input-field mt-1 w-auto"
               value={date}
               onChange={(e) => setDate(e.target.value)}
             />
           </label>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => void load()}
-              className="rounded-full bg-white px-4 py-2 text-sm font-bold text-neutral-700 ring-1 ring-neutral-200"
-            >
+            <button type="button" onClick={() => void load()} className="btn-ghost">
               Yenile
             </button>
             <button
               type="button"
               disabled={deleting || selectedCount === 0}
               onClick={() => void handleDelete()}
-              className="inline-flex items-center gap-2 rounded-full bg-red-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
+              className="btn-danger"
             >
               {deleting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <Trash2 className="h-4 w-4" />
+                <Trash2 className="h-3.5 w-3.5" />
               )}
               Sil{selectedLabel ? ` (${selectedCount})` : ''}
             </button>
@@ -248,125 +265,111 @@ export function AdminBoardingsClient() {
               type="button"
               disabled={downloading}
               onClick={() => void downloadExcel()}
-              className="inline-flex items-center gap-2 rounded-full bg-[#2E9B45] px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
+              className="btn-primary px-4 py-2 text-[10px]"
             >
               {downloading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <Download className="h-4 w-4" />
+                <Download className="h-3.5 w-3.5" />
               )}
-              Excel indir (.xlsx)
+              Excel indir
             </button>
           </div>
         </div>
 
         {error && (
-          <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
-            {error}
-          </p>
+          <p className="border-l-2 border-danger px-4 py-3 text-xs text-danger">{error}</p>
         )}
 
-        <div className="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-neutral-100">
+        <div className="overflow-x-auto border border-border/70">
           {loading ? (
-            <div className="flex justify-center py-16">
-              <Loader2 className="h-6 w-6 animate-spin text-[#2E9B45]" />
+            <div className="flex justify-center py-20">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
           ) : rows.length === 0 ? (
-            <p className="py-12 text-center text-sm text-neutral-400">
+            <p className="py-16 text-center text-xs text-muted-foreground">
               {formatDateTrDots(date)} için kayıt yok.
             </p>
           ) : (
-            <table className="min-w-full border-collapse text-left text-sm">
-              <thead>
-                <tr className="bg-[#1F4E79] text-white">
-                  <th rowSpan={2} className="border border-[#8FAADC] px-2 py-2.5 text-center">
+            <table className="min-w-full border-collapse text-left text-xs">
+              <thead className="bg-foreground text-[10px] font-medium uppercase tracking-zara text-white">
+                <tr>
+                  <th rowSpan={2} className="border border-white/15 px-3 py-3 text-center">
                     <input
                       type="checkbox"
                       checked={allSelected}
                       onChange={toggleAll}
-                      className="h-4 w-4 accent-[#F5C518]"
+                      className="h-3.5 w-3.5 accent-brand"
                       aria-label="Tümünü seç"
                     />
                   </th>
-                  <th rowSpan={2} className="border border-[#8FAADC] px-3 py-2.5 font-bold">
-                    PERSONEL
+                  <th rowSpan={2} className="border border-white/15 px-3 py-3">
+                    Personel
                   </th>
-                  <th rowSpan={2} className="border border-[#8FAADC] px-3 py-2.5 font-bold">
-                    BİNİŞ
+                  <th rowSpan={2} className="border border-white/15 px-3 py-3">
+                    Biniş
                   </th>
-                  <th rowSpan={2} className="border border-[#8FAADC] px-3 py-2.5 font-bold">
-                    İNİŞ
+                  <th rowSpan={2} className="border border-white/15 px-3 py-3">
+                    İniş
                   </th>
-                  <th rowSpan={2} className="border border-[#8FAADC] px-3 py-2.5 font-bold">
-                    GÜZERGAH DIŞI
+                  <th rowSpan={2} className="border border-white/15 px-3 py-3">
+                    Güzergah dışı
                   </th>
-                  <th
-                    colSpan={3}
-                    className="border border-[#8FAADC] px-3 py-2 text-center font-bold"
-                  >
-                    YOLCU SAYISI
+                  <th colSpan={3} className="border border-white/15 px-3 py-2 text-center">
+                    Yolcu sayısı
                   </th>
-                  <th rowSpan={2} className="border border-[#8FAADC] px-3 py-2.5 font-bold">
-                    ÖDEME YÖNTEMİ
+                  <th rowSpan={2} className="border border-white/15 px-3 py-3">
+                    Ödeme
                   </th>
-                  <th rowSpan={2} className="border border-[#8FAADC] px-3 py-2.5 font-bold">
-                    FİYAT
+                  <th rowSpan={2} className="border border-white/15 px-3 py-3">
+                    Fiyat
                   </th>
                 </tr>
-                <tr className="bg-[#1F4E79] text-white">
-                  <th className="border border-[#8FAADC] px-3 py-1.5 text-center font-bold">
-                    KADIN
-                  </th>
-                  <th className="border border-[#8FAADC] px-3 py-1.5 text-center font-bold">
-                    ERKEK
-                  </th>
-                  <th className="border border-[#8FAADC] px-3 py-1.5 text-center font-bold">
-                    ÇOCUK
-                  </th>
+                <tr>
+                  <th className="border border-white/15 px-3 py-2 text-center">Kadın</th>
+                  <th className="border border-white/15 px-3 py-2 text-center">Erkek</th>
+                  <th className="border border-white/15 px-3 py-2 text-center">Çocuk</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row, i) => {
+                {rows.map((row) => {
                   const checked = selected.has(row.id);
+                  const cols = excelBoardingColumns(row);
                   return (
                     <tr
                       key={row.id}
-                      className={
-                        checked
-                          ? 'bg-red-50'
-                          : i % 2 === 0
-                            ? 'bg-[#DDEBF7]'
-                            : 'bg-white'
-                      }
+                      className={checked ? 'bg-brand/10' : 'bg-white'}
                     >
-                      <td className="border border-[#8FAADC] px-2 py-2.5 text-center">
+                      <td className="border border-border/60 px-3 py-3 text-center">
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleOne(row.id)}
-                          className="h-4 w-4 accent-red-600"
+                          className="h-3.5 w-3.5 accent-foreground"
                           aria-label={`${row.personnelName} seç`}
                         />
                       </td>
-                      <td className="border border-[#8FAADC] px-3 py-2.5 font-semibold">
-                        {row.personnelName}
+                      <td className="border border-border/60 px-3 py-3">{row.personnelName}</td>
+                      <td className="border border-border/60 px-3 py-3">{cols.boarding}</td>
+                      <td className="border border-border/60 px-3 py-3">
+                        {cols.alighting || '—'}
                       </td>
-                      <td className="border border-[#8FAADC] px-3 py-2.5">{row.boardingStop}</td>
-                      <td className="border border-[#8FAADC] px-3 py-2.5">{row.alightingStop}</td>
-                      <td className="border border-[#8FAADC] px-3 py-2.5 text-neutral-400">—</td>
-                      <td className="border border-[#8FAADC] px-3 py-2.5 text-center tabular-nums">
+                      <td className="border border-border/60 px-3 py-3">
+                        {cols.offRoute || '—'}
+                      </td>
+                      <td className="border border-border/60 px-3 py-3 text-center tabular-nums">
                         {row.women}
                       </td>
-                      <td className="border border-[#8FAADC] px-3 py-2.5 text-center tabular-nums">
+                      <td className="border border-border/60 px-3 py-3 text-center tabular-nums">
                         {row.men}
                       </td>
-                      <td className="border border-[#8FAADC] px-3 py-2.5 text-center tabular-nums">
+                      <td className="border border-border/60 px-3 py-3 text-center tabular-nums">
                         {row.children}
                       </td>
-                      <td className="border border-[#8FAADC] px-3 py-2.5 font-semibold text-[#2E9B45]">
+                      <td className="border border-border/60 px-3 py-3 uppercase tracking-zara text-[10px]">
                         {row.paymentMethod}
                       </td>
-                      <td className="border border-[#8FAADC] px-3 py-2.5 text-right tabular-nums">
+                      <td className="border border-border/60 px-3 py-3 text-right tabular-nums">
                         ₺ {formatPriceTr(row.priceTry)}
                       </td>
                     </tr>
@@ -376,11 +379,11 @@ export function AdminBoardingsClient() {
             </table>
           )}
         </div>
-        <p className="text-xs text-neutral-400">
+        <p className="zara-eyebrow">
           {rows.length} kayıt
-          {selectedCount > 0 ? ` · ${selectedCount} seçili` : ''} · Satır seçip Sil.
+          {selectedCount > 0 ? ` · ${selectedCount} seçili` : ''} · satır seçip sil
         </p>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }

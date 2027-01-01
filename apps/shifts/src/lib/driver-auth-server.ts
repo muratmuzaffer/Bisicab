@@ -93,6 +93,7 @@ function mapAccount(row: Record<string, unknown>): DriverAccount {
     passwordRequestedAt: (row.password_requested_at as string | null) ?? null,
     isActive: Boolean(row.is_active ?? true),
     passwordSetAt: (row.password_set_at as string | null) ?? null,
+    avatarUrl: (row.avatar_url as string | null) ?? null,
     createdAt: row.created_at as string,
     updatedAt: (row.updated_at as string) ?? (row.created_at as string),
   };

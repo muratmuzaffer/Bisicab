@@ -1,5 +1,6 @@
 import { hasDriverAccess } from '@/lib/driver-access';
 import { ScheduleClient } from '@/components/schedule-client';
+import { pickDefaultScheduleMonth } from '@/lib/schedule-month';
 import { fetchAvailableMonths, fetchScheduleWithSwaps } from '@/lib/supabase-server';
 
 export const metadata = { title: 'Çizelge · BisiCab Vardiya' };
@@ -14,35 +15,29 @@ export default async function SchedulePage({
   // Giriş yoksa veri hiç gönderilmez; giriş ekranını DriverIdentityProvider gösterir.
   if (!(await hasDriverAccess())) return null;
 
-  const availableMonths = await fetchAvailableMonths();
+  const requestedYear = parseInt(searchParams.y ?? '', 10);
+  const requestedMonth = parseInt(searchParams.m ?? '', 10);
+  const hasRequested = Boolean(requestedYear && requestedMonth);
+
+  const monthsPromise = fetchAvailableMonths();
+  const requestedDataPromise = hasRequested
+    ? fetchScheduleWithSwaps(requestedYear, requestedMonth)
+    : null;
+  const availableMonths = await monthsPromise;
 
   let year: number;
   let month: number;
 
-  if (searchParams.y && searchParams.m) {
-    year = parseInt(searchParams.y, 10);
-    month = parseInt(searchParams.m, 10);
+  if (hasRequested) {
+    year = requestedYear;
+    month = requestedMonth;
   } else {
-    const now = new Date();
-    const currentYear = now.getFullYear();
-    const currentMonth = now.getMonth() + 1;
-    const hasCurrent = availableMonths.some(
-      (m) => m.year === currentYear && m.month === currentMonth
-    );
-
-    if (hasCurrent) {
-      year = currentYear;
-      month = currentMonth;
-    } else if (availableMonths.length > 0) {
-      year = availableMonths[0]!.year;
-      month = availableMonths[0]!.month;
-    } else {
-      year = currentYear;
-      month = currentMonth;
-    }
+    const picked = pickDefaultScheduleMonth(availableMonths);
+    year = picked.year;
+    month = picked.month;
   }
 
-  const data = await fetchScheduleWithSwaps(year, month);
+  const data = await (requestedDataPromise ?? fetchScheduleWithSwaps(year, month));
 
   return (
     <ScheduleClient

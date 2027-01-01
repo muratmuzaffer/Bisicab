@@ -13,23 +13,30 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { KeyRound, Loader2, Phone, Sparkles, User } from 'lucide-react';
 import {
+  clearPanelOnlyHint,
   clearStoredDriverName,
   clearStoredDriverPhone,
+  readPanelOnlyHint,
   readRememberPreference,
   readStoredDriverName,
   readStoredDriverPhone,
+  writePanelOnlyHint,
   writeRememberPreference,
   writeStoredDriverName,
   writeStoredDriverPhone,
 } from '@/lib/driver-identity';
-import { PUBLIC_PATHS } from '@/lib/public-pages';
+import { isPanelOnlyUser } from '@/lib/user-restrictions';
 
 interface DriverIdentityValue {
   name: string;
   phone: string | null;
+  avatarUrl: string | null;
   ready: boolean;
   authenticated: boolean;
+  /** Çıkış sonrası da şef kısıtı için (menü / skip gate) */
+  panelOnlyHint: string;
   setName: (name: string) => void;
+  setAvatarUrl: (url: string | null) => void;
   reopenWelcome: () => void;
   logout: () => Promise<void>;
 }
@@ -48,22 +55,47 @@ export function useOptionalDriverIdentity(): DriverIdentityValue | null {
   return useContext(DriverIdentityContext);
 }
 
-const SKIP_PREFIXES = ['/yonetim', '/panel', ...PUBLIC_PATHS];
+const SKIP_PREFIXES = ['/yonetim', '/panel'];
 
 function shouldSkipGate(pathname: string): boolean {
-  if (pathname === '/') return true;
   return SKIP_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
-export function DriverIdentityProvider({ children }: { children: ReactNode }) {
+export function DriverIdentityProvider({
+  children,
+  initialSession,
+}: {
+  children: ReactNode;
+  /** İmzalı oturum çerezinden — ilk boyamada giriş kontrolü beklenmesin */
+  initialSession?: { driverName: string; phone: string } | null;
+}) {
   const pathname = usePathname() ?? '/';
-  const skip = shouldSkipGate(pathname);
+  const [name, setNameState] = useState(() =>
+    initialSession?.driverName ?? (typeof window !== 'undefined' ? readStoredDriverName() : '')
+  );
+  const [panelOnlyHint, setPanelOnlyHint] = useState(() =>
+    typeof window !== 'undefined' ? readPanelOnlyHint() : ''
+  );
+  const [phone, setPhone] = useState<string | null>(initialSession?.phone ?? null);
+  const [avatarUrl, setAvatarUrlState] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(Boolean(initialSession));
+  const [authenticated, setAuthenticated] = useState(Boolean(initialSession));
+  const [checking, setChecking] = useState(!initialSession);
 
-  const [name, setNameState] = useState('');
-  const [phone, setPhone] = useState<string | null>(null);
-  const [hydrated, setHydrated] = useState(false);
-  const [authenticated, setAuthenticated] = useState(false);
-  const [checking, setChecking] = useState(true);
+  // Şef panel’de de giriş yapmak zorunda (çıkış sonrası ipucu da geçerli)
+  const skipPath = shouldSkipGate(pathname);
+  const isChief = isPanelOnlyUser(name) || isPanelOnlyUser(panelOnlyHint);
+  const skip = skipPath && !isChief;
+
+  const rememberChief = useCallback((driverName: string) => {
+    if (isPanelOnlyUser(driverName)) {
+      writePanelOnlyHint(driverName);
+      setPanelOnlyHint(driverName);
+    } else {
+      clearPanelOnlyHint();
+      setPanelOnlyHint('');
+    }
+  }, []);
 
   const syncFromMe = useCallback(async () => {
     try {
@@ -77,31 +109,36 @@ export function DriverIdentityProvider({ children }: { children: ReactNode }) {
         authenticated?: boolean;
         driverName?: string;
         phone?: string;
+        avatarUrl?: string | null;
       };
       if (!json.authenticated || !json.driverName) {
         setAuthenticated(false);
         setPhone(null);
+        setAvatarUrlState(null);
         return false;
       }
       setNameState(json.driverName);
       writeStoredDriverName(json.driverName);
+      rememberChief(json.driverName);
       setPhone(json.phone ?? null);
+      setAvatarUrlState(json.avatarUrl ?? null);
       setAuthenticated(true);
       return true;
     } catch {
       setAuthenticated(false);
       return false;
     }
-  }, []);
+  }, [rememberChief]);
 
   useEffect(() => {
-    setNameState(readStoredDriverName());
+    if (!initialSession) setNameState(readStoredDriverName());
+    setPanelOnlyHint(readPanelOnlyHint());
     setHydrated(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     let cancelled = false;
-    setChecking(true);
     void syncFromMe().finally(() => {
       if (!cancelled) setChecking(false);
     });
@@ -116,51 +153,68 @@ export function DriverIdentityProvider({ children }: { children: ReactNode }) {
     writeStoredDriverName(trimmed);
   }, []);
 
+  const setAvatarUrl = useCallback((url: string | null) => {
+    setAvatarUrlState(url);
+  }, []);
+
   const logout = useCallback(async () => {
     await fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
     clearStoredDriverName();
-    // Telefonu hatırla tercihine göre bırak; çıkışta da numarayı doldurmak kolay olsun
+    // Şef ipucunu silme — menüde çizelge vs. belirmesin; giriş ekranı gelsin
     setNameState('');
     setPhone(null);
+    setAvatarUrlState(null);
     setAuthenticated(false);
   }, []);
 
   const reopenWelcome = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('bisicab-open-profile'));
+      return;
+    }
     void logout();
   }, [logout]);
 
   const onAuthed = useCallback(
     async (driverName: string) => {
       setName(driverName);
+      rememberChief(driverName);
       await fetch('/api/visits', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ driverName }),
       }).catch(() => undefined);
-      // Sunucu, sayfa verisini ancak giriş yapılınca gönderir.
-      window.location.reload();
+      // Şef doğrudan panele; diğerlerinde sayfa verisi ancak girişten sonra gelir.
+      if (isPanelOnlyUser(driverName)) window.location.replace('/panel');
+      else window.location.reload();
     },
-    [setName]
+    [setName, rememberChief]
   );
 
   const value = useMemo(
     () => ({
       name,
       phone,
+      avatarUrl,
       ready: hydrated && !checking && (skip || (authenticated && Boolean(name))),
       authenticated,
+      panelOnlyHint,
       setName,
+      setAvatarUrl,
       reopenWelcome,
       logout,
     }),
     [
       name,
       phone,
+      avatarUrl,
       hydrated,
       checking,
       skip,
       authenticated,
+      panelOnlyHint,
       setName,
+      setAvatarUrl,
       reopenWelcome,
       logout,
     ]
@@ -186,7 +240,7 @@ export function DriverIdentityProvider({ children }: { children: ReactNode }) {
 function AuthGate({
   onAuthed,
 }: {
-  onAuthed: (driverName: string, phone?: string) => void | Promise<void>;
+  onAuthed: (driverName: string) => void | Promise<void>;
 }) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [phone, setPhone] = useState('');
@@ -232,7 +286,7 @@ function AuthGate({
       } else {
         clearStoredDriverPhone();
       }
-      await onAuthed(json.driverName!, json.phone);
+      await onAuthed(json.driverName!);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Giriş başarısız');
     } finally {
@@ -301,7 +355,7 @@ function AuthGate({
           <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-muted-foreground">
             BisiCab Vardiya
           </p>
-          <h1 className="mt-2 text-3xl font-black tracking-tight text-foreground">
+          <h1 className="mt-2 text-2xl font-normal uppercase tracking-zara-wide text-foreground">
             {mode === 'login' ? 'Hoş geldin' : 'Hesap oluştur'}
           </h1>
           <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
@@ -311,14 +365,14 @@ function AuthGate({
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-[1.75rem] border border-border/70 bg-white/95 shadow-elevated backdrop-blur">
-          <div className="grid grid-cols-2 border-b border-border/60 bg-canvas/70 p-1.5">
+        <div className="overflow-hidden border border-border bg-white">
+          <div className="grid grid-cols-2 border-b border-border">
             <button
               type="button"
               onClick={() => switchMode('login')}
-              className={`rounded-xl px-3 py-2.5 text-sm font-bold transition ${
+              className={`px-3 py-3.5 text-[11px] font-medium uppercase tracking-zara transition ${
                 mode === 'login'
-                  ? 'bg-white text-foreground shadow-sm'
+                  ? 'bg-foreground text-white'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -327,9 +381,9 @@ function AuthGate({
             <button
               type="button"
               onClick={() => switchMode('register')}
-              className={`rounded-xl px-3 py-2.5 text-sm font-bold transition ${
+              className={`px-3 py-3.5 text-[11px] font-medium uppercase tracking-zara transition ${
                 mode === 'register'
-                  ? 'bg-white text-foreground shadow-sm'
+                  ? 'bg-foreground text-white'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >

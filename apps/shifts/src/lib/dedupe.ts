@@ -1,5 +1,5 @@
 import type { ParsedShiftRow, ShiftScheduleEntry } from './types';
-import { normalizeName } from './utils';
+import { foldNameKey } from './utils';
 
 function entryKey(
   driverName: string,
@@ -8,7 +8,7 @@ function entryKey(
   durationHours: number
 ): string {
   return [
-    normalizeName(driverName),
+    foldNameKey(driverName),
     shiftDate,
     startTime ?? '',
     String(durationHours),

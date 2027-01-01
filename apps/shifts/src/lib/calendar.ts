@@ -8,13 +8,12 @@ function toUtcStamp(date: Date): string {
 }
 
 interface CalendarEvent {
-  uid: string;
   title: string;
   start: string;
   end: string;
 }
 
-export function shiftToEvent(shift: ShiftScheduleEntry): CalendarEvent | null {
+function shiftToEvent(shift: ShiftScheduleEntry): CalendarEvent | null {
   if (!shift.startTime || !shift.endTime) return null;
   const startTime = shift.startTime.slice(0, 5);
   const endTime = shift.endTime.slice(0, 5);
@@ -23,7 +22,6 @@ export function shiftToEvent(shift: ShiftScheduleEntry): CalendarEvent | null {
   // Gece yarısını geçen vardiya (ör. 16:30–00:30) ertesi gün biter.
   if (end <= start) end.setUTCDate(end.getUTCDate() + 1);
   return {
-    uid: `${shift.shiftDate}-${startTime.replace(':', '')}@bisicab-shifts`,
     title: `BisiCab vardiyası (${shift.durationHours} saat)`,
     start: toUtcStamp(start),
     end: toUtcStamp(end),
@@ -41,42 +39,4 @@ export function googleCalendarUrl(shift: ShiftScheduleEntry): string | null {
     location: LOCATION,
   });
   return `https://calendar.google.com/calendar/render?${params}`;
-}
-
-/** RFC 5545: satırlar en çok 75 bayt; UTF-8 karakterler bölünmez. */
-function foldLine(line: string): string {
-  const out: string[] = [];
-  let current = '';
-  for (const ch of line) {
-    if (encoder.encode(current + ch).length > 74) {
-      out.push(current);
-      current = ' ';
-    }
-    current += ch;
-  }
-  out.push(current);
-  return out.join('\r\n');
-}
-
-const encoder = new TextEncoder();
-const escapeText = (s: string) => s.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\n/g, '\\n');
-
-export function buildIcs(shifts: ShiftScheduleEntry[], now = new Date()): string {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//BisiCab//Vardiya//TR', 'METHOD:PUBLISH'];
-  for (const shift of shifts) {
-    const event = shiftToEvent(shift);
-    if (!event) continue;
-    lines.push(
-      'BEGIN:VEVENT',
-      `UID:${event.uid}`,
-      `DTSTAMP:${toUtcStamp(now)}`,
-      `DTSTART:${event.start}`,
-      `DTEND:${event.end}`,
-      `SUMMARY:${escapeText(event.title)}`,
-      `LOCATION:${escapeText(LOCATION)}`,
-      'END:VEVENT'
-    );
-  }
-  lines.push('END:VCALENDAR');
-  return lines.map(foldLine).join('\r\n') + '\r\n';
 }

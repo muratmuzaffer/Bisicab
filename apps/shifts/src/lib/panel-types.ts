@@ -19,6 +19,8 @@ export interface CreateBoardingInput {
   personnelName: string;
   boardingStop: string;
   alightingStop: string;
+  /** Ara duraklar (başlangıç/varış hariç) */
+  viaStops?: string[];
   offRoute?: string | null;
   women: number;
   men: number;

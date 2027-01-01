@@ -1,19 +1,22 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  CheckCircle2,
   Copy,
   KeyRound,
   Loader2,
-  Lock,
   Phone,
   Plus,
   RefreshCw,
   Trash2,
   UserRound,
 } from 'lucide-react';
+import {
+  AdminLogin,
+  AdminNotice,
+  AdminShell,
+  useAdminSessionCheck,
+} from '@/components/admin-shell';
 import { cn } from '@/lib/utils';
 
 interface DriverAccountRow {
@@ -58,6 +61,7 @@ export function AdminDriversClient() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  useAdminSessionCheck(setAuthed);
   const [phone, setPhone] = useState('');
   const [driverName, setDriverName] = useState('');
   const [driverPassword, setDriverPassword] = useState('');
@@ -402,81 +406,23 @@ export function AdminDriversClient() {
 
   if (!authed) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas p-4">
-        <form
-          onSubmit={handleLogin}
-          className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-card"
-        >
-          <div className="mb-6 text-center">
-            <Lock className="mx-auto mb-3 h-10 w-10 text-brand-dark" />
-            <h1 className="text-xl font-bold">Sürücü Hesapları</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Yönetici girişi</p>
-          </div>
-          <input
-            type="password"
-            value={adminPassword}
-            onChange={(e) => setAdminPassword(e.target.value)}
-            placeholder="Şifre"
-            className="mb-4 w-full rounded-xl border border-border px-4 py-3 outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
-          />
-          {authError && <p className="mb-3 text-sm text-danger">{authError}</p>}
-          <button
-            type="submit"
-            className="w-full rounded-xl bg-brand-dark py-3 font-semibold text-brand hover:bg-surface"
-          >
-            Giriş
-          </button>
-          <Link href="/yonetim" className="mt-4 block text-center text-sm text-muted-foreground hover:underline">
-            Yönetime dön
-          </Link>
-        </form>
-      </div>
+      <AdminLogin
+        title="Sürücü Hesapları"
+        description="Devam etmek için yönetici şifresini girin."
+        password={adminPassword}
+        onPasswordChange={setAdminPassword}
+        onSubmit={handleLogin}
+        error={authError}
+        backHref="/yonetim"
+        backLabel="Yönetime dön"
+      />
     );
   }
 
   return (
-    <div className="min-h-screen bg-canvas">
-      <header className="border-b border-border bg-brand-dark px-6 py-4 text-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
-          <h1 className="text-xl font-bold">
-            <span className="text-brand">Bisi</span>Cab Sürücü Hesapları
-          </h1>
-          <nav className="flex flex-wrap gap-2 text-sm font-semibold">
-            <Link href="/yonetim" className="rounded-lg px-3 py-1.5 text-white/80 hover:bg-white/10">
-              Yönetim
-            </Link>
-            <Link
-              href="/yonetim/suruculer"
-              className="rounded-lg bg-brand px-3 py-1.5 text-brand-dark"
-            >
-              Sürücüler
-            </Link>
-            <Link
-              href="/yonetim/teklifler"
-              className="rounded-lg px-3 py-1.5 text-white/80 hover:bg-white/10"
-            >
-              Pazar
-            </Link>
-            <Link
-              href="/yonetim/firsatlar"
-              className="rounded-lg px-3 py-1.5 text-white/80 hover:bg-white/10"
-            >
-              Fırsatlar
-            </Link>
-          </nav>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-5xl space-y-6 p-6">
-        {message && (
-          <div className="flex items-center gap-2 rounded-xl bg-shift8-light px-4 py-3 text-shift8-dark">
-            <CheckCircle2 className="h-5 w-5 shrink-0" />
-            {message}
-          </div>
-        )}
-        {error && (
-          <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-danger">{error}</div>
-        )}
+    <AdminShell title="Sürücü Hesapları">
+      {message && <AdminNotice tone="success">{message}</AdminNotice>}
+      {error && <AdminNotice tone="error">{error}</AdminNotice>}
 
         <section className="rounded-2xl border border-amber-300 bg-amber-50 p-5">
           <div className="mb-1 flex items-center justify-between gap-3">
@@ -721,7 +667,6 @@ export function AdminDriversClient() {
             </ul>
           )}
         </section>
-      </main>
-    </div>
+    </AdminShell>
   );
 }

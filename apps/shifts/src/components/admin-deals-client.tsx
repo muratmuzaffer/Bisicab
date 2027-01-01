@@ -1,15 +1,13 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { ExternalLink, Gift, Loader2, Trash2 } from 'lucide-react';
 import {
-  CheckCircle2,
-  ExternalLink,
-  Gift,
-  Loader2,
-  Lock,
-  Trash2,
-} from 'lucide-react';
+  AdminLogin,
+  AdminNotice,
+  AdminShell,
+  useAdminSessionCheck,
+} from '@/components/admin-shell';
 import type { AdminDealRequestRow, DealPublic } from '@/lib/deal-types';
 
 function formatWhen(iso: string): string {
@@ -27,6 +25,7 @@ export function AdminDealsClient() {
   const [authError, setAuthError] = useState('');
   const [requests, setRequests] = useState<AdminDealRequestRow[]>([]);
   const [deals, setDeals] = useState<DealPublic[]>([]);
+  useAdminSessionCheck(setAuthed);
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
@@ -137,80 +136,26 @@ export function AdminDealsClient() {
 
   if (!authed) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas p-6">
-        <form onSubmit={handleLogin} className="card w-full max-w-md space-y-4 p-8">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand/15">
-            <Lock className="h-6 w-6 text-brand-dark" />
-          </div>
-          <h1 className="text-center text-xl font-bold">Fırsat talepleri</h1>
-          <p className="text-center text-sm text-muted-foreground">Yönetici girişi gerekli</p>
-          <input
-            type="password"
-            className="input-field"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Şifre"
-            autoFocus
-          />
-          {authError && <p className="text-sm text-danger">{authError}</p>}
-          <button type="submit" className="btn-primary w-full">
-            Giriş
-          </button>
-          <Link href="/yonetim" className="block text-center text-sm text-muted-foreground hover:underline">
-            Yönetime dön
-          </Link>
-        </form>
-      </div>
+      <AdminLogin
+        title="Fırsat Yönetimi"
+        description="Devam etmek için yönetici şifresini girin."
+        password={password}
+        onPasswordChange={setPassword}
+        onSubmit={handleLogin}
+        error={authError}
+        backHref="/yonetim"
+        backLabel="Yönetime dön"
+      />
     );
   }
 
   return (
-    <div className="min-h-screen bg-canvas">
-      <header className="border-b border-border bg-brand-dark px-6 py-4 text-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
-          <h1 className="text-xl font-bold">
-            <span className="text-brand">Bisi</span>Cab Fırsat Yönetimi
-          </h1>
-          <nav className="flex flex-wrap gap-2 text-sm font-semibold">
-            <Link href="/yonetim" className="rounded-lg px-3 py-1.5 text-white/80 hover:bg-white/10">
-              Yönetim
-            </Link>
-            <Link
-              href="/yonetim/suruculer"
-              className="rounded-lg px-3 py-1.5 text-white/80 hover:bg-white/10"
-            >
-              Sürücüler
-            </Link>
-            <Link
-              href="/yonetim/teklifler"
-              className="rounded-lg px-3 py-1.5 text-white/80 hover:bg-white/10"
-            >
-              Pazar
-            </Link>
-            <Link href="/yonetim/firsatlar" className="rounded-lg bg-brand px-3 py-1.5 text-brand-dark">
-              Fırsatlar
-            </Link>
-            <Link href="/firsatlar" className="rounded-lg px-3 py-1.5 text-white/80 hover:bg-white/10">
-              Site
-            </Link>
-          </nav>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-5xl space-y-6 p-6">
-        {migrationHint && (
-          <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-            <p className="font-bold">Veritabanı tablosu eksik</p>
-            <p className="mt-1">{migrationHint}</p>
-          </div>
-        )}
-        {message && (
-          <div className="flex items-center gap-2 rounded-xl bg-shift8-light px-4 py-3 text-shift8-dark">
-            <CheckCircle2 className="h-5 w-5" />
-            {message}
-          </div>
-        )}
-        {error && <div className="rounded-xl bg-red-50 px-4 py-3 text-danger">{error}</div>}
+    <AdminShell title="Fırsat Yönetimi">
+      {migrationHint && (
+        <AdminNotice tone="error">Veritabanı tablosu eksik — {migrationHint}</AdminNotice>
+      )}
+      {message && <AdminNotice tone="success">{message}</AdminNotice>}
+      {error && <AdminNotice tone="error">{error}</AdminNotice>}
 
         <section className="card p-5 sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-3">
@@ -302,7 +247,6 @@ export function AdminDealsClient() {
             </ul>
           )}
         </section>
-      </main>
-    </div>
+    </AdminShell>
   );
 }

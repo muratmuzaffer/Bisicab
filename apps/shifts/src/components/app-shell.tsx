@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { UserRound } from 'lucide-react';
-import { APP_NAV_ITEMS, isNavActive } from '@/components/app-nav';
+import { isNavActive } from '@/components/app-nav';
+import { useNavFlags } from '@/components/nav-flags-provider';
 import { useOptionalDriverIdentity } from '@/components/driver-identity';
+import { DriverAvatar } from '@/components/driver-avatar';
 import { cn } from '@/lib/utils';
 
 interface AppShellProps {
@@ -14,6 +15,8 @@ interface AppShellProps {
   actions?: ReactNode;
   children: ReactNode;
   maxWidth?: '3xl' | '5xl' | '6xl';
+  /** Liquid Glass (Bike Taxi Ride Data App) — panel / premium light chrome */
+  variant?: 'default' | 'glass';
 }
 
 export function AppShell({
@@ -22,28 +25,42 @@ export function AppShell({
   actions,
   children,
   maxWidth = '6xl',
+  variant = 'default',
 }: AppShellProps) {
   const pathname = usePathname();
   const identity = useOptionalDriverIdentity();
+  const { items: navItems } = useNavFlags();
   const widthClass = {
     '3xl': 'max-w-3xl',
     '5xl': 'max-w-5xl',
     '6xl': 'max-w-6xl',
   }[maxWidth];
-  const navCount = APP_NAV_ITEMS.length;
+  const navCount = navItems.length;
+  const glass = variant === 'glass';
+  const showNav = navCount > 0;
 
   return (
-    <div className="flex min-h-screen flex-col bg-mesh pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-surface/95 backdrop-blur-xl">
+    <div
+      className={cn(
+        'flex min-h-screen flex-col bg-white md:pb-0',
+        showNav ? 'pb-[calc(5rem+env(safe-area-inset-bottom,0px))]' : 'pb-0'
+      )}
+    >
+      <header
+        className={cn(
+          'sticky top-0 z-40 border-b',
+          glass ? 'border-black/10 bg-white' : 'border-border bg-white'
+        )}
+      >
         <div className={cn('mx-auto px-4 sm:px-6', widthClass)}>
-          <div className="flex flex-col gap-3 py-3 sm:py-4">
+          <div className="flex flex-col gap-4 py-4 sm:py-5">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <h1 className="truncate text-base font-bold tracking-tight text-white sm:text-xl">
+                <h1 className="truncate text-sm font-normal uppercase tracking-zara-wide text-foreground sm:text-base">
                   {title}
                 </h1>
                 {subtitle && (
-                  <p className="mt-0.5 truncate text-[11px] text-white/55 sm:text-sm">{subtitle}</p>
+                  <p className="zara-eyebrow mt-1.5 truncate normal-case">{subtitle}</p>
                 )}
               </div>
 
@@ -51,99 +68,98 @@ export function AppShell({
                 <button
                   type="button"
                   onClick={identity.reopenWelcome}
-                  className="inline-flex max-w-[46%] shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-brand transition hover:bg-white/15 sm:max-w-xs"
-                  title="Çıkış yap"
+                  className="inline-flex max-w-[50%] shrink-0 items-center gap-2 border border-border bg-white py-1 pl-1 pr-3 text-[10px] font-medium uppercase tracking-zara text-foreground transition hover:border-brand hover:bg-brand/10 sm:max-w-xs"
+                  title="Profil"
                 >
-                  <UserRound className="h-3.5 w-3.5 shrink-0" />
+                  <DriverAvatar
+                    name={identity.name}
+                    avatarUrl={identity.avatarUrl}
+                    size="sm"
+                    className="!h-7 !w-7"
+                  />
                   <span className="truncate">{identity.name}</span>
-                  <span className="hidden text-white/45 sm:inline">· çıkış</span>
                 </button>
               )}
             </div>
 
-            <nav
-              className="hidden md:block"
-              aria-label="Ana menü"
-            >
-              <div
-                className="grid gap-1.5"
-                style={{ gridTemplateColumns: `repeat(${navCount}, minmax(0, 1fr))` }}
-              >
-                {APP_NAV_ITEMS.map((item) => {
-                  const active = isNavActive(pathname, item.href);
-                  const Icon = item.icon;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={cn(
-                        'flex min-h-[2.75rem] items-center justify-center gap-2 rounded-xl px-2 py-2 text-sm font-semibold transition',
-                        active
-                          ? 'bg-brand text-brand-dark shadow-glow'
-                          : 'text-white/75 hover:bg-white/10 hover:text-white'
-                      )}
-                    >
-                      <Icon className="h-4 w-4 shrink-0" />
-                      <span className="truncate">{item.label}</span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </nav>
-
-            {actions && (
-              <div className="flex justify-center md:justify-end">{actions}</div>
+            {showNav && (
+              <nav className="hidden md:block" aria-label="Ana menü">
+                <div className="flex flex-wrap items-center gap-x-7 gap-y-2">
+                  {navItems.map((item) => {
+                    const active = isNavActive(pathname, item.href);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={cn(
+                          'border-b py-1 text-[11px] font-medium uppercase tracking-zara transition',
+                          active
+                            ? 'border-foreground text-foreground'
+                            : 'border-transparent text-muted-foreground hover:text-foreground'
+                        )}
+                      >
+                        {item.label}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </nav>
             )}
+
+            {actions && <div className="flex justify-start">{actions}</div>}
           </div>
         </div>
       </header>
 
-      <main className={cn('mx-auto w-full flex-1 px-4 py-5 sm:px-6 sm:py-8', widthClass)}>
+      <main
+        className={cn(
+          'mx-auto w-full flex-1 px-4 sm:px-6',
+          glass ? 'max-w-md py-8 sm:max-w-lg sm:py-10' : cn('py-8 sm:py-12', widthClass)
+        )}
+      >
         {children}
       </main>
 
-      <footer className="hidden border-t border-border/40 py-6 text-center md:block">
-        <p className="text-xs text-muted-foreground">
-          BisiCab · İZULAŞ Alsancak Limanı – Konak Saat Kulesi
-        </p>
+      <footer className="hidden border-t border-border py-10 text-center md:block">
+        <p className="zara-eyebrow">BisiCab · İZULAŞ Alsancak Limanı – Konak Saat Kulesi</p>
       </footer>
 
-      <nav
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-border/70 bg-white/95 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-8px_32px_rgba(10,15,12,0.08)] backdrop-blur-md md:hidden"
-        aria-label="Mobil menü"
-      >
-        <div
-          className="mx-auto grid max-w-lg gap-1 px-2 py-2"
-          style={{ gridTemplateColumns: `repeat(${navCount}, minmax(0, 1fr))` }}
+      {showNav && (
+        <nav
+          className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-white pb-[env(safe-area-inset-bottom,0px)] md:hidden"
+          aria-label="Mobil menü"
         >
-          {APP_NAV_ITEMS.map((item) => {
-            const active = isNavActive(pathname, item.href);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  'flex min-h-[3.5rem] flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 transition active:scale-[0.97]',
-                  active
-                    ? 'bg-brand text-brand-dark shadow-glow'
-                    : 'text-muted-foreground hover:bg-canvas active:bg-muted'
-                )}
-              >
-                <Icon className="h-5 w-5 shrink-0" strokeWidth={active ? 2.5 : 2} />
-                <span
+          <div
+            className="mx-auto grid max-w-lg px-1 py-1.5"
+            style={{ gridTemplateColumns: `repeat(${navCount}, minmax(0, 1fr))` }}
+          >
+            {navItems.map((item) => {
+              const active = isNavActive(pathname, item.href);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
                   className={cn(
-                    'max-w-full truncate text-center text-[10px] font-bold leading-tight',
-                    active ? 'text-brand-dark' : 'text-muted-foreground'
+                    'flex min-h-[3.25rem] flex-col items-center justify-center gap-1 px-1 py-2 transition',
+                    active ? 'text-foreground' : 'text-muted-foreground'
                   )}
                 >
-                  {item.shortLabel ?? item.label}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+                  <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.5} />
+                  <span
+                    className={cn(
+                      'max-w-full truncate text-center text-[9px] font-medium uppercase tracking-zara leading-tight',
+                      active ? 'text-foreground' : 'text-muted-foreground'
+                    )}
+                  >
+                    {item.shortLabel ?? item.label}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      )}
     </div>
   );
 }

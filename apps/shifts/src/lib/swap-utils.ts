@@ -301,22 +301,39 @@ function findEntryIndexForSwapItem(
   return candidates[0]!.index;
 }
 
+/**
+ * Hesap adı (Yıldırım) ile PDF adı (YILDIRIM) farklı yazılsa bile
+ * çizelgedeki mevcut yazımı koru — kazanç listesinde çift satır olmasın.
+ */
+function resolveScheduleDriverName(
+  scheduleEntries: ShiftScheduleEntry[],
+  name: string
+): string {
+  const trimmed = name.trim();
+  if (!trimmed) return trimmed;
+  const hit = scheduleEntries.find((entry) => namesMatch(entry.driverName, trimmed));
+  return hit?.driverName ?? trimmed;
+}
+
 /** Kayıtlı değişimleri çizelgeye uygular (orijinal PDF verisi değişmez). */
 export function applySwapsToEntries(
   entries: ShiftScheduleEntry[],
   swaps: ShiftSwap[]
 ): ShiftScheduleEntry[] {
   const ordered = [...swaps].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  let result = entries.map((entry) => ({ ...entry }));
+  const original = entries.map((entry) => ({ ...entry }));
+  let result = original.map((entry) => ({ ...entry }));
 
   for (const swap of ordered) {
     // Pazar satışları da burada uygulanır (zaman sırası: sat → sonra aynı güne tekrar al çalışsın).
     // applyMarketSalesToEntries ile ikinci kez uygulanmaz.
+    const partnerCanonical = resolveScheduleDriverName(original, swap.partnerName);
+    const requesterCanonical = resolveScheduleDriverName(original, swap.requesterName);
 
     for (const item of swap.requesterShifts) {
       const index = findEntryIndexForSwapItem(result, swap.requesterName, item);
       if (index >= 0) {
-        result[index] = { ...result[index]!, driverName: swap.partnerName };
+        result[index] = { ...result[index]!, driverName: partnerCanonical };
       }
     }
 
@@ -324,7 +341,7 @@ export function applySwapsToEntries(
     for (const item of swap.partnerShifts) {
       let index = findEntryIndexForSwapItem(result, swap.partnerName, item);
       if (index >= 0) {
-        result[index] = { ...result[index]!, driverName: swap.requesterName };
+        result[index] = { ...result[index]!, driverName: requesterCanonical };
         keptTakenIds.add(result[index]!.id);
         continue;
       }

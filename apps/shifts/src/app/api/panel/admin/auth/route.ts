@@ -1,14 +1,21 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { PANEL_ADMIN_COOKIE, PANEL_ADMIN_PASSWORD } from '@/lib/panel-admin-auth';
+import {
+  PANEL_ADMIN_COOKIE,
+  isPanelAdminAuthed,
+  isPanelAdminPassword,
+} from '@/lib/panel-admin-auth';
 
 export const dynamic = 'force-dynamic';
 
+export async function GET() {
+  return NextResponse.json({ authed: isPanelAdminAuthed() });
+}
+
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { password?: string };
-  const password = body.password?.trim() ?? '';
 
-  if (password !== PANEL_ADMIN_PASSWORD) {
+  if (!isPanelAdminPassword(body.password)) {
     return NextResponse.json({ error: 'Şifre hatalı' }, { status: 401 });
   }
 

@@ -70,3 +70,36 @@ export async function deleteLocalBoardings(ids: string[]): Promise<number> {
   if (removed > 0) await writeAll(keep);
   return removed;
 }
+
+export async function updateLocalBoarding(
+  id: string,
+  input: CreateBoardingInput
+): Promise<BoardingEntry> {
+  const rows = await readAll();
+  const idx = rows.findIndex((r) => r.id === id);
+  if (idx < 0) throw new Error('Kayıt bulunamadı');
+  const existing = rows[idx]!;
+  if (existing.personnelName.trim() !== input.personnelName.trim()) {
+    throw new Error('Bu kayıt sana ait değil; sadece kendi kaydını güncelleyebilirsin.');
+  }
+
+  const tripDate = input.tripDate?.trim() || existing.tripDate;
+  const priceTry = input.priceTry ?? PANEL_FARE_TRY;
+  const payload = { ...input, tripDate, priceTry };
+  const updated: BoardingEntry = {
+    ...existing,
+    tripDate,
+    personnelName: input.personnelName.trim(),
+    boardingStop: input.boardingStop.trim(),
+    alightingStop: input.alightingStop.trim(),
+    offRoute: input.offRoute?.trim() || null,
+    women: Math.max(0, Math.floor(input.women)),
+    men: Math.max(0, Math.floor(input.men)),
+    children: Math.max(0, Math.floor(input.children)),
+    priceTry,
+    messageText: buildBoardingMessage(payload),
+  };
+  rows[idx] = updated;
+  await writeAll(rows);
+  return updated;
+}

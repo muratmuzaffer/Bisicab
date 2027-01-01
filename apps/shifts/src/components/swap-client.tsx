@@ -38,6 +38,10 @@ import {
   resolveVacatedShifts,
   type SwapTransferMode,
 } from '@/lib/swap-utils';
+import {
+  isMarketHiddenForUser,
+  sanitizeSwapNoteWithoutMarket,
+} from '@/lib/user-restrictions';
 import { cn, formatDateTr, formatMonthYear, formatTime, namesMatch } from '@/lib/utils';
 
 interface SwapClientProps {
@@ -271,7 +275,7 @@ export function SwapClient({ driverNames, entries: initialEntries, initialSwaps,
     <AppShell
       title={
         <>
-          <span className="text-brand">Vardiya</span> Değişimi
+          <span className="border-b-2 border-brand">Vardiya</span> Değişimi
         </>
       }
       subtitle={formatMonthYear(year, month)}
@@ -279,7 +283,7 @@ export function SwapClient({ driverNames, entries: initialEntries, initialSwaps,
     >
       <div className="animate-slide-up space-y-6">
         <section className="card overflow-visible">
-          <div className="border-b border-border/50 bg-gradient-to-br from-brand/8 to-white px-5 py-6 sm:px-8">
+          <div className="border-b border-border/70 bg-white px-5 py-6 sm:px-8">
             <div className="flex items-start gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand/20">
                 <ArrowLeftRight className="h-6 w-6 text-brand-dark" />
@@ -895,6 +899,8 @@ function SwapHistoryCard({
   requesting: boolean;
   requestError?: string;
 }) {
+  const { name: myName } = useDriverIdentity();
+  const hideMarket = isMarketHiddenForUser(myName);
   const created = new Date(swap.createdAt);
   const dateStr = created.toLocaleDateString('tr-TR', {
     day: 'numeric',
@@ -902,7 +908,8 @@ function SwapHistoryCard({
     hour: '2-digit',
     minute: '2-digit',
   });
-  const fromMarket = isMarketSwap(swap);
+  // Kısıtlı kullanıcı: pazar satışını sıradan değişim gibi görür
+  const fromMarket = isMarketSwap(swap) && !hideMarket;
   const isTakeOnly = swap.requesterShifts.length === 0 && swap.partnerShifts.length > 0;
   const isGiveOnly = swap.partnerShifts.length === 0 && swap.requesterShifts.length > 0;
   const isOneWay = isTakeOnly || isGiveOnly;
@@ -910,8 +917,9 @@ function SwapHistoryCard({
   const takeShifts = swap.partnerShifts;
   const vacatedShifts = resolveVacatedShifts(swap);
   const pendingCancel = Boolean(swap.cancelRequestedAt);
-  const noteDisplay =
+  const rawNote =
     stripVacatedMarkerFromNote(swap.note)?.replace(/\s·\s#[0-9a-f-]{36}$/i, '') ?? null;
+  const noteDisplay = hideMarket ? sanitizeSwapNoteWithoutMarket(rawNote) : rawNote;
   // Pazar: partner = satıcı, requester = alıcı
   const sellerName = fromMarket ? swap.partnerName : null;
   const buyerName = fromMarket ? swap.requesterName : null;
@@ -921,7 +929,7 @@ function SwapHistoryCard({
       className={cn(
         'animate-fade-in rounded-2xl border p-5 transition hover:shadow-card',
         fromMarket
-          ? 'border-amber-300/80 bg-gradient-to-br from-amber-50/90 to-orange-50/50 hover:border-amber-400'
+          ? 'border-amber-300/80 bg-amber-50/70 hover:border-amber-400'
           : 'border-border/60 bg-canvas/50 hover:border-brand/25'
       )}
       style={{ animationDelay: `${index * 40}ms` }}

@@ -17,28 +17,28 @@ export function MonthNavigator({
   return (
     <div
       className={cn(
-        'inline-flex w-full max-w-[17rem] items-center rounded-2xl border border-white/10 bg-white/8 p-1 sm:max-w-none',
+        'inline-flex w-full max-w-[17rem] items-center border border-border p-1 sm:max-w-none',
         className
       )}
     >
       <button
         type="button"
         onClick={onPrev}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white/85 transition hover:bg-white/12 active:scale-95"
+        className="flex h-9 w-9 shrink-0 items-center justify-center text-muted-foreground transition hover:bg-muted hover:text-foreground"
         aria-label="Önceki ay"
       >
-        <ChevronLeft className="h-5 w-5" />
+        <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
       </button>
-      <span className="min-w-0 flex-1 truncate px-2 text-center text-sm font-bold text-white">
+      <span className="min-w-0 flex-1 truncate px-2 text-center text-[11px] font-medium uppercase tracking-zara text-foreground">
         {label}
       </span>
       <button
         type="button"
         onClick={onNext}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white/85 transition hover:bg-white/12 active:scale-95"
+        className="flex h-9 w-9 shrink-0 items-center justify-center text-muted-foreground transition hover:bg-muted hover:text-foreground"
         aria-label="Sonraki ay"
       >
-        <ChevronRight className="h-5 w-5" />
+        <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
       </button>
     </div>
   );

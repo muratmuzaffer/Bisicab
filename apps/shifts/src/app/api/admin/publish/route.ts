@@ -15,6 +15,30 @@ function isSupabaseConfigured(): boolean {
   return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 }
 
+/** Supabase Storage key: ASCII + tire; Türkçe karakter/boşluk Invalid key hatası verir. */
+function sanitizeStorageFilename(filename: string): string {
+  const base = filename.replace(/\.pdf$/i, '');
+  const ascii = base
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/ı/g, 'i')
+    .replace(/İ/g, 'I')
+    .replace(/ğ/g, 'g')
+    .replace(/Ğ/g, 'G')
+    .replace(/ü/g, 'u')
+    .replace(/Ü/g, 'U')
+    .replace(/ş/g, 's')
+    .replace(/Ş/g, 'S')
+    .replace(/ö/g, 'o')
+    .replace(/Ö/g, 'O')
+    .replace(/ç/g, 'c')
+    .replace(/Ç/g, 'C')
+    .replace(/[^a-zA-Z0-9._-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+  return `${ascii || 'vardiya'}.pdf`;
+}
+
 export async function POST(request: Request) {
   if (!isAdminAuthed()) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -60,13 +84,22 @@ export async function POST(request: Request) {
       let pdfUrl: string | null = null;
 
       if (pdfBuffer && pdfFilename) {
-        const storagePath = `${year}/${month}/${Date.now()}-${pdfFilename}`;
+        // Storage path must be ASCII-only. Keep original name only in DB (pdf_filename).
+        const safeName = sanitizeStorageFilename(pdfFilename);
+        const storagePath = `${year}/${String(month).padStart(2, '0')}/${Date.now()}-${safeName}`;
         const { error: uploadError } = await supabase.storage
           .from('shift-schedules')
-          .upload(storagePath, pdfBuffer, { contentType: 'application/pdf', upsert: true });
+          .upload(storagePath, pdfBuffer, {
+            contentType: 'application/pdf',
+            upsert: true,
+            cacheControl: '3600',
+          });
 
         if (uploadError) {
-          throw new Error(`PDF yüklenemedi: ${uploadError.message}`);
+          const hint = /row-level security|RLS|policy/i.test(uploadError.message)
+            ? ' Supabase SQL Editor’da 0034_shift_schedules_storage.sql migration’ını çalıştırın.'
+            : '';
+          throw new Error(`PDF yüklenemedi: ${uploadError.message}.${hint}`);
         }
 
         const { data: urlData } = supabase.storage.from('shift-schedules').getPublicUrl(storagePath);

@@ -60,10 +60,6 @@ function isSupabaseConfigured(): boolean {
   return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 }
 
-function useRemoteStorageFirst(): boolean {
-  return Boolean(process.env.VERCEL);
-}
-
 async function fetchScheduleFromSupabase(year: number, month: number): Promise<ScheduleData | null> {
   const supabase = createSupabaseServer();
 
@@ -98,20 +94,15 @@ function finalizeSchedule(schedule: ScheduleData): ScheduleData {
 }
 
 export async function fetchSchedule(year: number, month: number): Promise<ScheduleData | null> {
-  if (useRemoteStorageFirst() && isSupabaseConfigured()) {
+  // Vardiya yaz / PDF yayınları Supabase’e gider; çizelge·değişim·kazanç hep oradan okusun.
+  // Yerel JSON yalnızca remote yoksa (veya ay yayınlanmamışsa) yedek.
+  if (isSupabaseConfigured()) {
     const remote = await fetchScheduleFromSupabase(year, month);
     if (remote) return finalizeSchedule(remote);
   }
 
   const local = await loadLocalSchedule(year, month);
-  if (local) {
-    return finalizeSchedule(local);
-  }
-
-  if (!useRemoteStorageFirst() && isSupabaseConfigured()) {
-    const remote = await fetchScheduleFromSupabase(year, month);
-    return remote ? finalizeSchedule(remote) : null;
-  }
+  if (local) return finalizeSchedule(local);
 
   return null;
 }
@@ -120,11 +111,19 @@ export async function fetchScheduleWithSwaps(
   year: number,
   month: number
 ): Promise<ScheduleData | null> {
-  const schedule = await fetchSchedule(year, month);
+  const [{ fetchSwapsForSchedule }, { fetchListings }] = await Promise.all([
+    import('./swap-server'),
+    import('./market-server'),
+  ]);
+  // Pazar tabloları yoksa çizelge yine çalışsın
+  const listingsPromise = fetchListings(200).catch(() => null);
+  const [schedule, listings, swaps] = await Promise.all([
+    fetchSchedule(year, month),
+    listingsPromise,
+    fetchSwapsForSchedule(500, listingsPromise),
+  ]);
   if (!schedule) return null;
 
-  const { fetchSwapsForSchedule } = await import('./swap-server');
-  const swaps = await fetchSwapsForSchedule(500);
   const monthSwaps = swapsForMonth(swaps, year, month);
   let entries =
     monthSwaps.length > 0
@@ -132,9 +131,9 @@ export async function fetchScheduleWithSwaps(
       : schedule.entries;
 
   try {
-    const { fetchListings } = await import('./market-server');
+    if (!listings) throw new Error('listings unavailable');
     const { applyMarketSalesToEntries, marketSalesForMonth } = await import('./market-utils');
-    const sales = marketSalesForMonth(await fetchListings(200), year, month);
+    const sales = marketSalesForMonth(listings, year, month);
     // Pazar satışları swap kaydı olarak da uygulanır; yalnızca eksik kayıtlar için fallback.
     const covered = new Set(
       monthSwaps
@@ -171,10 +170,9 @@ export async function fetchAvailableMonths(): Promise<Array<{ year: number; mont
     }
   }
 
-  if (!useRemoteStorageFirst()) {
-    for (const row of await listLocalMonths()) {
-      merged.set(`${row.year}-${row.month}`, row);
-    }
+  // Supabase’de olmayan ayları (ör. yalnızca yerel Temmuz) da listeye ekle.
+  for (const row of await listLocalMonths()) {
+    merged.set(`${row.year}-${row.month}`, row);
   }
 
   return Array.from(merged.values()).sort((a, b) => b.year - a.year || b.month - a.month);

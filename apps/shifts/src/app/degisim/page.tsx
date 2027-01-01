@@ -1,4 +1,5 @@
 import { SwapClient } from '@/components/swap-client';
+import { pickDefaultScheduleMonth } from '@/lib/schedule-month';
 import { fetchDriverNamesForMonth, fetchSwaps } from '@/lib/swap-server';
 import { fetchAvailableMonths, fetchScheduleWithSwaps } from '@/lib/supabase-server';
 
@@ -6,9 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function SwapPage() {
   const available = await fetchAvailableMonths();
-  const now = new Date();
-  const year = available[0]?.year ?? now.getFullYear();
-  const month = available[0]?.month ?? now.getMonth() + 1;
+  const { year, month } = pickDefaultScheduleMonth(available);
 
   const [swaps, schedule] = await Promise.all([
     fetchSwaps(200),

@@ -41,5 +41,6 @@ export async function GET() {
     phoneDisplay: formatPhoneDisplay(account.phone),
     driverName: account.driverName,
     hasPassword: Boolean(account.passwordHash),
+    avatarUrl: account.avatarUrl,
   });
 }

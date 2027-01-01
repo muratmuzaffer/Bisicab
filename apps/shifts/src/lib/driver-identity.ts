@@ -2,6 +2,8 @@
 export const DRIVER_NAME_KEY = 'bisicab-shift-name';
 export const DRIVER_PHONE_KEY = 'bisicab-shift-phone';
 export const DRIVER_REMEMBER_KEY = 'bisicab-shift-remember';
+/** Şef hesabı ipucu — çıkış sonrası da menü kısıtı kalsın */
+export const PANEL_ONLY_HINT_KEY = 'bisicab-panel-only-hint';
 
 export function readStoredDriverName(): string {
   if (typeof window === 'undefined') return '';
@@ -20,6 +22,26 @@ export function writeStoredDriverName(name: string): void {
 export function clearStoredDriverName(): void {
   if (typeof window === 'undefined') return;
   localStorage.removeItem(DRIVER_NAME_KEY);
+}
+
+export function readPanelOnlyHint(): string {
+  if (typeof window === 'undefined') return '';
+  return localStorage.getItem(PANEL_ONLY_HINT_KEY)?.trim() ?? '';
+}
+
+export function writePanelOnlyHint(name: string): void {
+  if (typeof window === 'undefined') return;
+  const trimmed = name.trim();
+  if (!trimmed) {
+    localStorage.removeItem(PANEL_ONLY_HINT_KEY);
+    return;
+  }
+  localStorage.setItem(PANEL_ONLY_HINT_KEY, trimmed);
+}
+
+export function clearPanelOnlyHint(): void {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem(PANEL_ONLY_HINT_KEY);
 }
 
 export function readStoredDriverPhone(): string {

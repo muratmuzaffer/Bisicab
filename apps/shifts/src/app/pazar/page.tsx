@@ -1,5 +1,6 @@
 import { MarketClient } from '@/components/market-client';
 import { fetchListings } from '@/lib/market-server';
+import { pickDefaultScheduleMonth } from '@/lib/schedule-month';
 import * as scheduleServer from '@/lib/supabase-server';
 import type { ScheduleData } from '@/lib/types';
 
@@ -18,16 +19,7 @@ function loadSchedule(year: number, month: number): Promise<ScheduleData | null>
 
 export default async function MarketPage() {
   const availableMonths = await scheduleServer.fetchAvailableMonths();
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth() + 1;
-
-  const hasCurrent = availableMonths.some(
-    (m) => m.year === currentYear && m.month === currentMonth
-  );
-
-  const year = hasCurrent ? currentYear : availableMonths[0]?.year ?? currentYear;
-  const month = hasCurrent ? currentMonth : availableMonths[0]?.month ?? currentMonth;
+  const { year, month } = pickDefaultScheduleMonth(availableMonths);
 
   const [listings, schedule] = await Promise.all([fetchListings(100), loadSchedule(year, month)]);
 

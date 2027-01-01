@@ -5,9 +5,23 @@ import { isAdminAuthed } from '@/lib/admin-auth';
 import { parseBisiCabPdfWithPositions } from '@/lib/pdf-grid-parser';
 import { dedupeParsedRows } from '@/lib/dedupe';
 import { detectMonthYear } from '@/lib/month-detect';
+import { extractPdfPlainText } from '@/lib/pdf-load';
 
-function isBisiCabVardiyaPdf(text: string): boolean {
-  return /BisiCab\s*(Personel\s*)?Vardiya/i.test(text);
+function isBisiCabVardiyaPdf(text: string, fileName?: string): boolean {
+  if (/BisiCab\s*(Personel\s*)?Vardiya/i.test(text)) return true;
+  // Metin çıkarma kısmi kalsa bile dosya adına bak
+  if (fileName && /bisicab|vardiya/i.test(fileName)) return true;
+  return false;
+}
+
+async function readPdfText(buffer: Buffer): Promise<string> {
+  try {
+    const parsed = await pdf(buffer);
+    if (parsed.text?.trim()) return parsed.text;
+  } catch {
+    /* pdf-parse eski motor; bozuk XRef’te sık düşer */
+  }
+  return extractPdfPlainText(buffer);
 }
 
 export async function POST(request: Request) {
@@ -26,14 +40,15 @@ export async function POST(request: Request) {
 
   try {
     const buffer = Buffer.from(await file.arrayBuffer());
-    const parsed = await pdf(buffer);
-    const detected = detectMonthYear(parsed.text, file.name);
+    const text = await readPdfText(buffer);
+    const detected = detectMonthYear(text, file.name);
     const year = detected?.year ?? formYear ?? new Date().getFullYear();
     const month = detected?.month ?? formMonth ?? new Date().getMonth() + 1;
 
-    const rawRows = isBisiCabVardiyaPdf(parsed.text)
+    const useGrid = isBisiCabVardiyaPdf(text, file.name);
+    const rawRows = useGrid
       ? await parseBisiCabPdfWithPositions(buffer, year, month)
-      : parseShiftText(parsed.text, year, month);
+      : parseShiftText(text, year, month);
     const rows = dedupeParsedRows(rawRows);
 
     return NextResponse.json({
@@ -44,7 +59,7 @@ export async function POST(request: Request) {
       detectedSource: detected?.source ?? null,
       driverCount: new Set(rows.map((r) => r.driverName)).size,
       removedDuplicates: rawRows.length - rows.length,
-      parser: isBisiCabVardiyaPdf(parsed.text) ? 'grid' : 'text',
+      parser: useGrid ? 'grid' : 'text',
     });
   } catch (err) {
     return NextResponse.json(

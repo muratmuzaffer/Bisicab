@@ -30,6 +30,7 @@ function normalizeAccount(row: DriverAccount): DriverAccount {
     ...row,
     passwordPlain: row.passwordPlain ?? null,
     passwordRequestedAt: row.passwordRequestedAt ?? null,
+    avatarUrl: row.avatarUrl ?? null,
   };
 }
 
@@ -90,6 +91,7 @@ export async function createLocalDriverAccount(input: {
     passwordRequestedAt: null,
     isActive: true,
     passwordSetAt: passwordHash ? now : null,
+    avatarUrl: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -143,6 +145,22 @@ export async function setLocalDriverActive(id: string, isActive: boolean): Promi
   accounts[index] = {
     ...accounts[index]!,
     isActive,
+    updatedAt: new Date().toISOString(),
+  };
+  await writeAccounts(accounts);
+  return accounts[index]!;
+}
+
+export async function setLocalDriverAvatarUrl(
+  id: string,
+  avatarUrl: string | null
+): Promise<DriverAccount> {
+  const accounts = await readAccounts();
+  const index = accounts.findIndex((a) => a.id === id);
+  if (index < 0) throw new Error('Hesap bulunamadı');
+  accounts[index] = {
+    ...accounts[index]!,
+    avatarUrl,
     updatedAt: new Date().toISOString(),
   };
   await writeAccounts(accounts);

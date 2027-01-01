@@ -13,7 +13,7 @@ export const SLOT_START_TIMES: Record<string, string> = {
   F: '16:30',
 };
 
-export const SLOT_TOKEN = /^[FB]\d+$|^S1$|^S\*?$|^D$|^O$|^B\*?$/;
+export const SLOT_TOKEN = /^[FB]\d+\*?$|^S1$|^S\*?$|^D$|^O$|^B\*?$/;
 
 export function addMinutesToTime(time: string, minutes: number): string {
   const [h, m] = time.split(':').map(Number);
@@ -82,14 +82,15 @@ export function getShiftVisualKind(
 ): ShiftVisualKind {
   const label = slotLabel ?? '';
   const slot = label.split(' ')[0] ?? '';
+  const base = slot.replace('*', '');
   if (slot === 'S*') return 'slotSStar';
   if (slot === 'B*') return 'slotBStar';
+  if (base === 'F1') return 'standard4';
+  if (base === 'B1') return durationHours === 4 ? 'standard4' : 'standard8';
   if (label.includes('Bayram')) {
-    if (slot.startsWith('B')) return 'slotBStar';
+    if (base === 'B' || slot.startsWith('B')) return 'slotBStar';
     return 'slotSStar';
   }
-  if (slot === 'F1') return 'standard4';
-  if (slot === 'B1') return durationHours === 4 ? 'standard4' : 'standard8';
   if (slot === 'S' || slot === 'S1') return 'slotS';
   if (slot === 'D') return 'slotD';
   if (slot === 'B') return 'slotB';

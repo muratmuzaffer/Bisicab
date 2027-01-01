@@ -10,6 +10,8 @@ export interface DriverAccount {
   passwordRequestedAt: string | null;
   isActive: boolean;
   passwordSetAt: string | null;
+  /** Public URL of profile photo */
+  avatarUrl: string | null;
   createdAt: string;
   updatedAt: string;
 }

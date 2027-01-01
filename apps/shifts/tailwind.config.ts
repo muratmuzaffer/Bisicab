@@ -88,26 +88,29 @@ const config: Config = {
           dark: '#BE123C',
         },
       },
+      // Zara: köşeler keskin. Yarıçap token'ları tek noktadan sıfırlanır,
+      // böylece mevcut rounded-* sınıfları tüm sayfalarda düz kenara döner.
       borderRadius: {
-        lg: '0.75rem',
-        md: '0.5rem',
-        sm: '0.375rem',
-        xl: '1rem',
-        '2xl': '1.25rem',
-        '3xl': '1.5rem',
+        lg: '0px',
+        md: '0px',
+        sm: '0px',
+        xl: '0px',
+        '2xl': '0px',
+        '3xl': '0px',
       },
+      // Zara: gölge yok, ayrım ince çizgiyle yapılır.
       boxShadow: {
-        card: '0 1px 2px rgba(10, 15, 12, 0.04), 0 8px 24px rgba(10, 15, 12, 0.06)',
-        elevated: '0 4px 6px rgba(10, 15, 12, 0.04), 0 16px 40px rgba(10, 15, 12, 0.08)',
-        glow: '0 0 0 1px rgba(245, 197, 24, 0.3), 0 4px 20px rgba(245, 197, 24, 0.25)',
-        inset: 'inset 0 1px 2px rgba(10, 15, 12, 0.06)',
+        card: '0 0 0 1px rgba(10, 15, 12, 0.08)',
+        elevated: '0 0 0 1px rgba(10, 15, 12, 0.12)',
+        glow: '0 0 0 1px rgba(10, 15, 12, 0.9)',
+        inset: 'inset 0 -1px 0 rgba(10, 15, 12, 0.12)',
+      },
+      letterSpacing: {
+        zara: '0.12em',
+        'zara-wide': '0.2em',
       },
       backgroundImage: {
-        mesh: `
-          radial-gradient(ellipse 80% 50% at 50% -20%, rgba(245, 197, 24, 0.12), transparent),
-          radial-gradient(ellipse 60% 40% at 100% 0%, rgba(37, 99, 235, 0.06), transparent),
-          linear-gradient(180deg, #F4F6F4 0%, #EEF2EF 100%)
-        `,
+        mesh: 'linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 100%)',
       },
       animation: {
         'fade-in': 'fadeIn 0.35s ease-out',

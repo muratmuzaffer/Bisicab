@@ -1,6 +1,6 @@
 import ExcelJS from 'exceljs';
-import { isOnRouteStop } from './panel-stops';
-import { formatDateTrDots, formatPriceTr } from './panel-utils';
+import { excelBoardingColumns } from './panel-stops';
+import { formatDateTrDots, formatPriceTr, todayIsoDateIstanbul } from './panel-utils';
 
 type BoardingExcelRow = {
   tripDate: string;
@@ -47,12 +47,6 @@ function upperTr(value: string): string {
   return value.trim().toLocaleUpperCase('tr-TR');
 }
 
-function güzergahDisiText(boarding: string, alighting: string): string {
-  const off = !isOnRouteStop(boarding) || !isOnRouteStop(alighting);
-  if (!off) return '';
-  return `${boarding.trim()} - ${alighting.trim()}`;
-}
-
 function styleHeaderCell(cell: ExcelJS.Cell): void {
   cell.fill = HEADER_FILL;
   cell.font = HEADER_FONT;
@@ -60,21 +54,28 @@ function styleHeaderCell(cell: ExcelJS.Cell): void {
   cell.border = THIN_BORDER;
 }
 
+function uniqueSheetName(workbook: ExcelJS.Workbook, base: string): string {
+  const clipped = base.slice(0, 31) || 'Sayfa';
+  if (!workbook.getWorksheet(clipped)) return clipped;
+  for (let i = 2; i < 100; i++) {
+    const suffix = ` (${i})`;
+    const name = `${clipped.slice(0, 31 - suffix.length)}${suffix}`;
+    if (!workbook.getWorksheet(name)) return name;
+  }
+  return `${clipped.slice(0, 28)}_${Date.now().toString(36).slice(-3)}`;
+}
+
 /**
  * A PERSONEL | B BİNİŞ | C İNİŞ | D GÜZERGAH DIŞI |
  * E–G YOLCU SAYISI | H ÖDEME YÖNTEMİ | I FİYAT
  */
-export async function boardingsToXlsxBuffer(
-  rows: BoardingExcelRow[],
-  dayIso: string
-): Promise<Buffer> {
-  const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'Bisicab';
-  workbook.title = 'GÜNLÜK BİNİŞ VERİLERİ';
-  workbook.created = new Date();
-
+function addDaySheet(
+  workbook: ExcelJS.Workbook,
+  dayIso: string,
+  rows: BoardingExcelRow[]
+): void {
   const dayLabel = formatDateTrDots(dayIso);
-  const sheet = workbook.addWorksheet(dayLabel.slice(0, 31), {
+  const sheet = workbook.addWorksheet(uniqueSheetName(workbook, dayLabel), {
     views: [{ state: 'frozen', ySplit: 2, showGridLines: true }],
     properties: { defaultRowHeight: 18 },
   });
@@ -118,13 +119,14 @@ export async function boardingsToXlsxBuffer(
 
   rows.forEach((row, index) => {
     const r = 3 + index;
+    const cols = excelBoardingColumns(row);
     const data: Array<{ col: number; value: string | number; align?: 'left' | 'center' | 'right' }> = [
       { col: 1, value: row.personnelName.trim(), align: 'left' },
-      { col: 2, value: upperTr(row.boardingStop), align: 'center' },
-      { col: 3, value: upperTr(row.alightingStop), align: 'center' },
+      { col: 2, value: cols.boarding ? upperTr(cols.boarding) : '', align: 'center' },
+      { col: 3, value: cols.alighting ? upperTr(cols.alighting) : '', align: 'center' },
       {
         col: 4,
-        value: güzergahDisiText(row.boardingStop, row.alightingStop),
+        value: cols.offRoute,
         align: 'center',
       },
       { col: 5, value: row.women || '', align: 'center' },
@@ -158,6 +160,34 @@ export async function boardingsToXlsxBuffer(
     empty.value = 'Bu tarih için kayıt yok.';
     empty.font = { ...BODY_FONT, italic: true, color: { argb: 'FF666666' } };
     empty.alignment = { horizontal: 'center', vertical: 'middle' };
+  }
+}
+
+/**
+ * Tek Excel dosyası: her gün için ayrı sekme (DD.MM.YYYY).
+ */
+export async function boardingsToXlsxBuffer(rows: BoardingExcelRow[]): Promise<Buffer> {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'Bisicab';
+  workbook.title = 'GÜNLÜK BİNİŞ VERİLERİ';
+  workbook.created = new Date();
+
+  const byDay = new Map<string, BoardingExcelRow[]>();
+  for (const row of rows) {
+    const day = row.tripDate?.trim();
+    if (!day) continue;
+    const list = byDay.get(day);
+    if (list) list.push(row);
+    else byDay.set(day, [row]);
+  }
+
+  const days = [...byDay.keys()].sort((a, b) => a.localeCompare(b));
+  if (days.length === 0) {
+    addDaySheet(workbook, todayIsoDateIstanbul(), []);
+  } else {
+    for (const day of days) {
+      addDaySheet(workbook, day, byDay.get(day) ?? []);
+    }
   }
 
   const buffer = await workbook.xlsx.writeBuffer();

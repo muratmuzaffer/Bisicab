@@ -21,6 +21,7 @@ import {
 import { AppShell } from '@/components/app-shell';
 import { useDriverIdentity } from '@/components/driver-identity';
 import styles from '@/components/market.module.css';
+import { isMarketHiddenForUser } from '@/lib/user-restrictions';
 import type {
   ShiftMarketListing,
   ShiftMarketOffer,
@@ -55,6 +56,7 @@ import {
   validateOffer,
 } from '@/lib/market-utils';
 import { cn, formatDateTr, formatMonthYear, namesMatch } from '@/lib/utils';
+import { useRouter } from 'next/navigation';
 
 const IBAN_STORAGE_PREFIX = 'bisicab-market-iban:';
 
@@ -93,6 +95,13 @@ export function MarketClient({
   month,
 }: MarketClientProps) {
   const { name: myName } = useDriverIdentity();
+  const router = useRouter();
+  const hideMarket = isMarketHiddenForUser(myName);
+
+  useEffect(() => {
+    if (hideMarket) router.replace('/');
+  }, [hideMarket, router]);
+
   const [listings, setListings] = useState(initialListings);
   const [showForm, setShowForm] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -129,15 +138,7 @@ export function MarketClient({
           (listing.note ?? '').toLowerCase().includes(q)
         );
       })
-      .sort((a, b) => {
-        const dateCmp = a.shiftDate.localeCompare(b.shiftDate);
-        if (dateCmp !== 0) return dateCmp;
-        const timeA = (a.startTime ?? '99:99').slice(0, 5);
-        const timeB = (b.startTime ?? '99:99').slice(0, 5);
-        const timeCmp = timeA.localeCompare(timeB);
-        if (timeCmp !== 0) return timeCmp;
-        return a.createdAt.localeCompare(b.createdAt);
-      });
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }, [listings, filter, query, myName]);
 
   const activeListing = useMemo(
@@ -176,11 +177,13 @@ export function MarketClient({
     { id: 'mine', label: 'Benim' },
   ];
 
+  if (hideMarket) return null;
+
   return (
     <AppShell
       title={
         <>
-          <span className="text-brand">Vardiya</span> Pazarı
+          <span className="border-b-2 border-brand">Vardiya</span> Pazarı
         </>
       }
       subtitle={`${formatMonthYear(year, month)} · ${openCount} açık ilan`}
@@ -218,7 +221,7 @@ export function MarketClient({
         </section>
 
         <section className="card overflow-hidden">
-          <div className="flex flex-col gap-4 border-b border-border/50 bg-gradient-to-br from-brand/10 to-white px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+          <div className="flex flex-col gap-4 border-b border-border/70 bg-white px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
             <div className="flex items-start gap-3">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand/20">
                 <Store className="h-5 w-5 text-brand-dark" />

@@ -206,16 +206,19 @@ export async function cleanupDuplicateMarketSwaps(): Promise<number> {
  * Satılmış pazar ilanlarından değişim kaydı eksik olanları tamamlar.
  * Önce toplu kontrol — her istekte yeni kopya üretmez.
  */
-export async function syncMissingMarketSaleSwaps(): Promise<number> {
+export async function syncMissingMarketSaleSwaps(prefetched?: {
+  listings: ShiftMarketListing[];
+  swaps: ShiftSwap[];
+}): Promise<number> {
   try {
-    const { fetchListings } = await import('./market-server');
-    const listings = await fetchListings(150);
+    const listings =
+      prefetched?.listings ?? (await (await import('./market-server')).fetchListings(150));
     const sold = listings.filter(
       (listing) => listing.status === 'sold' && Boolean(listing.soldToName?.trim())
     );
     if (sold.length === 0) return 0;
 
-    const existing = await fetchSwapsRaw(2000);
+    const existing = prefetched?.swaps ?? (await fetchSwapsRaw(2000));
     const existingIds = new Set(
       existing
         .filter((s) => isMarketSwap(s))
@@ -240,13 +243,19 @@ export async function syncMissingMarketSaleSwaps(): Promise<number> {
 }
 
 /** Çizelge uygulaması için ham liste (senkron/cleanup yok — yan etki olmasın). */
-export async function fetchSwapsForSchedule(limit = 500): Promise<ShiftSwap[]> {
+export async function fetchSwapsForSchedule(
+  limit = 500,
+  listingsPromise?: Promise<ShiftMarketListing[] | null>
+): Promise<ShiftSwap[]> {
+  const fetchLimit = Math.max(limit, 2000);
+  const [swaps, listings] = await Promise.all([fetchSwapsRaw(fetchLimit), listingsPromise]);
+  let created = 0;
   try {
-    await syncMissingMarketSaleSwaps();
+    created = await syncMissingMarketSaleSwaps(listings ? { listings, swaps } : undefined);
   } catch (err) {
     console.error('Eksik pazar değişimi senkronu başarısız:', err);
   }
-  return dedupeSwaps(await fetchSwapsRaw(Math.max(limit, 500)));
+  return dedupeSwaps(created > 0 ? await fetchSwapsRaw(fetchLimit) : swaps);
 }
 
 /** Değişim sayfası: mükerrerleri temizle, eksik pazar kaydını tamamla, tekilleştir. */

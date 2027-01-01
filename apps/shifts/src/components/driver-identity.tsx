@@ -22,6 +22,7 @@ import {
   writeStoredDriverName,
   writeStoredDriverPhone,
 } from '@/lib/driver-identity';
+import { PUBLIC_PATHS } from '@/lib/public-pages';
 
 interface DriverIdentityValue {
   name: string;
@@ -47,9 +48,10 @@ export function useOptionalDriverIdentity(): DriverIdentityValue | null {
   return useContext(DriverIdentityContext);
 }
 
-const SKIP_PREFIXES = ['/yonetim', '/panel', '/gizlilik'];
+const SKIP_PREFIXES = ['/yonetim', '/panel', ...PUBLIC_PATHS];
 
 function shouldSkipGate(pathname: string): boolean {
+  if (pathname === '/') return true;
   return SKIP_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 

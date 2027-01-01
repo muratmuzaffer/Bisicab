@@ -18,7 +18,7 @@ export interface AppNavItem {
 }
 
 export const APP_NAV_ITEMS: AppNavItem[] = [
-  { href: '/', label: 'Çizelge', shortLabel: 'Çizelge', icon: CalendarDays },
+  { href: '/cizelge', label: 'Çizelge', shortLabel: 'Çizelge', icon: CalendarDays },
   { href: '/ortak', label: 'Ortak mesai', shortLabel: 'Ortak', icon: Users },
   { href: '/degisim', label: 'Değişim', shortLabel: 'Değişim', icon: ArrowLeftRight },
   { href: '/pazar', label: 'Pazar', shortLabel: 'Pazar', icon: Store },
@@ -26,6 +26,5 @@ export const APP_NAV_ITEMS: AppNavItem[] = [
 ];
 
 export function isNavActive(pathname: string, href: string): boolean {
-  if (href === '/') return pathname === '/';
   return pathname === href || pathname.startsWith(`${href}/`);
 }

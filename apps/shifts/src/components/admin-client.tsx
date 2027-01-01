@@ -703,7 +703,7 @@ export function AdminClient() {
               Taslak Kaydet
             </button>
             <a
-              href="/"
+              href="/cizelge"
               className="rounded-xl px-6 py-3 font-semibold text-muted-foreground hover:bg-canvas"
             >
               Siteyi Gör →

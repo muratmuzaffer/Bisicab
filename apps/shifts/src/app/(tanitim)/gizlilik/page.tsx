@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'Gizlilik ve Çerez Politikası · BisiCab Vardiya',
   description: 'BisiCab Vardiya sitesinin kişisel veri, çerez ve reklam politikası (KVKK).',
 };
 
-const UPDATED = '22 Aralık 2026';
+const UPDATED = '1 Ocak 2027';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -19,12 +18,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
-      <Link href="/" className="text-sm font-semibold text-muted-foreground hover:text-foreground">
-        ← Ana sayfaya dön
-      </Link>
-
-      <div className="card mt-4 space-y-6 p-6 sm:p-8">
+    <div className="mx-auto w-full max-w-3xl">
+      <div className="card space-y-6 p-6 sm:p-8">
         <header className="space-y-1">
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
             Gizlilik ve Çerez Politikası
@@ -74,8 +69,8 @@ export default function PrivacyPage() {
             site çalışmaz.
           </p>
           <p>
-            <strong className="text-foreground">Reklam:</strong> Bu sitede Google AdSense reklamları
-            gösterilir. Google ve iş ortakları, bu ve diğer sitelere yaptığınız ziyaretlere göre
+            <strong className="text-foreground">Reklam:</strong> Sitenin herkese açık tanıtım sayfalarında
+            Google AdSense reklamları gösterilebilir; sürücü bölümünde reklam yoktur. Google ve iş ortakları, bu ve diğer sitelere yaptığınız ziyaretlere göre
             reklam sunmak için çerez kullanabilir. Çerez bildiriminde &quot;Reddet&quot;i seçerseniz
             yalnızca kişiselleştirilmemiş reklamlar gösterilir. Google&apos;ın reklam çerezlerini
             nasıl kullandığını{' '}
@@ -131,6 +126,6 @@ export default function PrivacyPage() {
           </p>
         </Section>
       </div>
-    </main>
+    </div>
   );
 }

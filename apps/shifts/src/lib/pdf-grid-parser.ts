@@ -94,14 +94,14 @@ export async function parseDateHeaderPlanPdf(
       }
 
       const { slot, hours } = slotFromToken(item.str)!;
-      const times = SLOT_TIMES[slot] ?? SLOT_TIMES[slot.replace('*', '')];
+      const times = resolveShiftTimes(slot, hours);
       rows.push({
         driverName,
         shiftDate: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
-        startTime: times?.start,
-        endTime: times?.end,
+        startTime: times.start,
+        endTime: times.end,
         durationHours: hours,
-        slotLabel: `${slot} ${hours}s`,
+        slotLabel: buildSlotLabel(slot, hours),
       });
     }
   }

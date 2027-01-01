@@ -1,9 +1,11 @@
 import { ScheduleClient } from '@/components/schedule-client';
 import { fetchAvailableMonths, fetchScheduleWithSwaps } from '@/lib/supabase-server';
 
+export const metadata = { title: 'Çizelge · BisiCab Vardiya' };
+
 export const dynamic = 'force-dynamic';
 
-export default async function HomePage({
+export default async function SchedulePage({
   searchParams,
 }: {
   searchParams: { y?: string; m?: string };

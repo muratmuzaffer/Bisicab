@@ -53,7 +53,7 @@ export function AppShell({
           <span className="text-base font-bold">BisiCab</span>
 
           {showNav && (
-            <nav className="hidden flex-1 gap-2 md:flex" aria-label="Ana menü">
+            <nav className="hidden flex-1 md:flex lg:gap-2" aria-label="Ana menü">
               {navItems.map((item) => {
                 const active = isNavActive(pathname, item.href);
                 return (
@@ -62,7 +62,7 @@ export function AppShell({
                     href={item.href}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'rounded-lg px-4 py-2 text-base transition',
+                      'whitespace-nowrap rounded-lg px-2 py-2 text-base transition lg:px-4',
                       active
                         ? 'bg-white/10 font-semibold text-brand'
                         : 'text-muted-foreground hover:text-foreground'

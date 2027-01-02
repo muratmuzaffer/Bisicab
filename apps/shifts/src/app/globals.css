@@ -58,31 +58,33 @@
    * ana bilgi hep hattın altında, denizin üstünde başlar.
    */
   .night-backdrop {
-    --hat: 208px;
+    --hat: 232px;
     @apply pointer-events-none absolute inset-x-0 top-0 -z-10 overflow-hidden;
-    height: 488px;
+    height: 512px;
     mask-image: linear-gradient(#000 64%, transparent);
     -webkit-mask-image: linear-gradient(#000 64%, transparent);
   }
 
   .night-backdrop-compact {
-    --hat: 152px;
-    height: 400px;
+    --hat: 176px;
+    height: 424px;
   }
 
   .night-backdrop img {
     @apply absolute h-auto w-full max-w-none;
-    top: min(0px, calc(var(--hat) - 53vw));
+    top: min(0px, calc(var(--hat) - 62vw));
+    mask-image: linear-gradient(#000 64%, transparent);
+    -webkit-mask-image: linear-gradient(#000 64%, transparent);
   }
 
   .hero,
   .hero-tall {
-    padding-top: 112px;
+    padding-top: 136px;
   }
 
   /* Üst çubuğu olmayan giriş ekranları. */
   .hero-alone {
-    padding-top: 224px;
+    padding-top: 248px;
   }
 
   @media (min-width: 768px) {
@@ -91,20 +93,21 @@
       height: 640px;
     }
     .night-backdrop-compact {
-      --hat: 184px;
-      height: 480px;
+      --hat: 248px;
+      height: 544px;
     }
     .night-backdrop img {
-      top: min(0px, calc(var(--hat) - 25vw));
+      top: min(0px, calc(var(--hat) - 26.7vw));
     }
+    /* Tablette görsel dar kalır; başlık hattı izler. */
     .hero {
-      padding-top: 160px;
+      padding-top: calc(min(248px, 26.7vw) - 24px);
     }
     .hero-tall {
-      padding-top: 264px;
+      padding-top: calc(min(296px, 26.7vw) - 32px);
     }
     .hero-alone {
-      padding-top: 336px;
+      padding-top: calc(min(296px, 26.7vw) + 40px);
     }
   }
 

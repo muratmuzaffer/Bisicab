@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ChevronDown } from 'lucide-react';
 import { Article } from '@/components/article';
 import { PRICING, calculateFare } from '@bisicab/shared';
 
@@ -16,7 +17,7 @@ const QA = [
   ['Nerede çalışıyor?', 'İzmir’de, Alsancak Limanı ile Konak Saat Kulesi arasındaki sahil hattında.'],
   [
     'Ücret nasıl hesaplanıyor?',
-    `İlk ${PRICING.FLAT_DISTANCE_KM.toLocaleString('tr-TR')} kilometre için ${PRICING.FLAT_FEE} TL, sonraki her kilometre için ${PRICING.PER_KM_FEE} TL. 4 kilometrelik bir yolculuk ${calculateFare(4).total.toLocaleString('tr-TR')} TL tutar. Güncel ücreti binmeden önce sürücüye sorun.`,
+    `İlk ${PRICING.FLAT_DISTANCE_KM.toLocaleString('tr-TR')} kilometre için ${PRICING.FLAT_FEE} TL, sonraki her kilometre için ${PRICING.PER_KM_FEE} TL. 4 kilometrelik bir yolculuk ${calculateFare(4).total.toLocaleString('tr-TR')} TL tutar. Hesabı bisikletteki taksimetre yapar; tutarı yolculuk boyunca ekranda görürsünüz.`,
   ],
   [
     'Ayrıca açılış ücreti var mı?',
@@ -43,12 +44,20 @@ const QA = [
 export default function FaqPage() {
   return (
     <Article title="Sık sorulan sorular" intro="Yolculuk, ücret ve site hakkında en çok merak edilenler.">
-      {QA.map(([q, a]) => (
-        <section key={q} className="border-t border-border pt-5">
-          <h2 className="!pt-0">{q}</h2>
-          <p className="mt-2">{a}</p>
-        </section>
-      ))}
+      <div className="space-y-2">
+        {QA.map(([q, a], i) => (
+          <details key={q} open={i === 0} className="card group">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 p-4 [&::-webkit-details-marker]:hidden">
+              <h2 className="!p-0 !text-base">{q}</h2>
+              <ChevronDown
+                aria-hidden
+                className="h-6 w-6 shrink-0 text-brand transition-transform group-open:rotate-180"
+              />
+            </summary>
+            <p className="animate-fade-in px-4 pb-4 text-muted-foreground">{a}</p>
+          </details>
+        ))}
+      </div>
     </Article>
   );
 }

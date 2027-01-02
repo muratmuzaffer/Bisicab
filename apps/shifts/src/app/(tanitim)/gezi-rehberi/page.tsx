@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Article } from '@/components/article';
+import { LezzetListesi } from '@/components/lezzet-listesi';
+import { RehberRotalari, type Rota } from '@/components/rehber-rotalari';
 
 export const metadata: Metadata = {
   title: 'Kordon ve Konak gezi rehberi: yarım günlük iki rota · BisiCab',
@@ -9,51 +11,47 @@ export const metadata: Metadata = {
   alternates: { canonical: '/gezi-rehberi' },
 };
 
+const ROTALAR: readonly Rota[] = [
+  {
+    id: 'sabah',
+    ad: 'Sabah',
+    baslik: 'Kemeraltı’ndan Kordon’a',
+    adimlar: [
+      ['Konak Meydanı', 'Güne Saat Kulesi’nin önünde başlayın. Meydan sabah erken saatte sakindir ve fotoğraf çekmek kolaydır. Yalı Camii’nin çinilerine de bakın.'],
+      ['Kemeraltı Çarşısı', 'Yüzyıllardır alışveriş yapılan, sokakları birbirine dolanan büyük bir çarşı. Kaybolmak işin bir parçası.'],
+      ['Kızlarağası Hanı', 'Mola için 18. yüzyıldan kalma hanın avlusu iyi bir seçenektir. Kahvenizi burada için.'],
+      ['Kordon', 'Meydana dönüp sahilden Alsancak’a doğru çıkın.'],
+    ],
+  },
+  {
+    id: 'aksam',
+    ad: 'Akşamüstü',
+    baslik: 'Alsancak’tan gün batımına',
+    adimlar: [
+      ['Alsancak sokakları', 'Eski cumbalı evlerin arasında dolaşarak başlayın. Kıbrıs Şehitleri Caddesi kalabalık ve canlıdır; yan sokaklar daha sakindir.'],
+      ['Kordon', 'Gün batımından bir saat kadar önce sahile inin. İzmir Körfezi batıya baktığı için güneş suyun üzerinde alçalır.'],
+      ['Gündoğdu Meydanı', 'Çimlerde oturabilir ya da sahil boyunca Konak’a doğru devam edebilirsiniz.'],
+      ['Saat Kulesi', 'Hava karardığında kule aydınlatılır; günü burada bitirmek güzel olur.'],
+    ],
+  },
+];
+
+const LEZZETLER = [
+  ['Boyoz', 'İzmir’e Sefarad mutfağından gelen, mayasız hamurlu bir çörek. Sabah, yanında haşlanmış yumurta ve çayla yenir.'],
+  ['Gevrek', 'İzmir’de simide gevrek denir. Sahilde çayla birlikte en pratik kahvaltı.'],
+  ['Kumru', 'Susamlı, nohut mayalı özel ekmeğiyle yapılan sandviç. Sıcak da soğuk da yapılır.'],
+  ['Şambali', 'İrmikli, şerbetli bir tatlı. Kemeraltı’nda sıkça rastlarsınız.'],
+] as const;
+
 export default function GuidePage() {
   return (
     <Article
       title="Kordon ve Konak’ta yarım gün"
       intro="İzmir’in merkezini görmek için acele etmenize gerek yok. Biri sabah, biri akşamüstü için iki rota hazırladık; ikisi de sahil hattı üzerinde."
     >
-      <h2>Sabah rotası: Kemeraltı’ndan Kordon’a</h2>
-      <p>
-        Güne Konak Meydanı’nda, Saat Kulesi’nin önünde başlayın. Meydan sabah erken saatte sakindir ve
-        fotoğraf çekmek kolaydır. Yalı Camii’nin çinilerine baktıktan sonra Kemeraltı Çarşısı’na
-        girin.
-      </p>
-      <p>
-        Kemeraltı, yüzyıllardır alışveriş yapılan, sokakları birbirine dolanan büyük bir çarşıdır.
-        Kaybolmak işin bir parçası. Mola için 18. yüzyıldan kalma Kızlarağası Hanı’nın avlusu iyi bir
-        seçenektir. Kahvenizi içtikten sonra meydana dönüp sahilden Alsancak’a doğru çıkın.
-      </p>
-      <h2>Akşamüstü rotası: Alsancak’tan gün batımına</h2>
-      <p>
-        Alsancak’ın ara sokaklarında, eski cumbalı evlerin arasında dolaşarak başlayın. Kıbrıs
-        Şehitleri Caddesi kalabalık ve canlıdır; yan sokaklar daha sakindir. Gün batımından bir saat
-        kadar önce Kordon’a inin. İzmir Körfezi batıya baktığı için güneş suyun üzerinde alçalır.
-      </p>
-      <p>
-        Gündoğdu Meydanı’nın çimlerinde oturabilir ya da sahil boyunca Konak’a doğru devam
-        edebilirsiniz. Hava karardığında Saat Kulesi aydınlatılır; günü burada bitirmek güzel olur.
-      </p>
+      <RehberRotalari rotalar={ROTALAR} />
       <h2>Ne yemeli?</h2>
-      <ul>
-        <li>
-          <strong>Boyoz:</strong> İzmir’e Sefarad mutfağından gelen, mayasız hamurlu bir çörek. Sabah,
-          yanında haşlanmış yumurta ve çayla yenir.
-        </li>
-        <li>
-          <strong>Gevrek:</strong> İzmir’de simide gevrek denir. Sahilde çayla birlikte en pratik
-          kahvaltı.
-        </li>
-        <li>
-          <strong>Kumru:</strong> Susamlı, nohut mayalı özel ekmeğiyle yapılan sandviç. Sıcak da soğuk
-          da yapılır.
-        </li>
-        <li>
-          <strong>Şambali:</strong> İrmikli, şerbetli bir tatlı. Kemeraltı’nda sıkça rastlarsınız.
-        </li>
-      </ul>
+      <LezzetListesi lezzetler={LEZZETLER} />
       <h2>Ne zaman gitmeli?</h2>
       <p>
         İlkbahar ve sonbahar sahil için en rahat dönemlerdir. Yazın öğle saatleri çok sıcak olur; sabahı

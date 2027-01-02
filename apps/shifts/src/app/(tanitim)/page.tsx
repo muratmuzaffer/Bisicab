@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageHero } from '@/components/page-hero';
+import { Yolculuk } from '@/components/yolculuk';
 import { redirect } from 'next/navigation';
 
 export const metadata: Metadata = {
@@ -9,14 +10,6 @@ export const metadata: Metadata = {
     'İzmir sahilinde Alsancak Limanı ile Konak Saat Kulesi arasında çalışan elektrikli, fayton tipi bisikletler: güzergâh, ücretler ve gezi rehberi.',
   alternates: { canonical: '/' },
 };
-
-const STOPS = [
-  ['Alsancak Limanı', 'Hattın kuzey ucu. Alsancak Garı ve Kıbrıs Şehitleri Caddesi yürüme mesafesinde.'],
-  ['Gündoğdu Meydanı', 'Kordon’un en geniş çim alanı; gün batımını izlemek için sevilen bir nokta.'],
-  ['Cumhuriyet Meydanı', 'Ortasında 1932’de açılan Atatürk Anıtı bulunur.'],
-  ['Pasaport', 'Tarihi iskelesi ve deniz kenarındaki çay bahçeleriyle bilinir.'],
-  ['Konak Saat Kulesi', 'Hattın güney ucu. Kemeraltı Çarşısı’nın girişi meydanın hemen arkasında.'],
-] as const;
 
 export default function LandingPage({
   searchParams,
@@ -47,16 +40,12 @@ export default function LandingPage({
         }
       />
 
-      <section className="mt-16">
-        <h2 className="text-2xl font-bold ">Yol boyunca</h2>
-        <ol className="ml-2 mt-6 border-l-2 border-brand">
-          {STOPS.map(([name, text]) => (
-            <li key={name} className="relative py-4 pl-6 before:absolute before:-left-2 before:top-5 before:h-4 before:w-4 before:-translate-x-px before:rounded-full before:bg-foreground before:shadow-glow before:content-['']">
-              <h3 className="font-bold">{name}</h3>
-              <p className="mt-1 max-w-2xl leading-relaxed text-muted-foreground">{text}</p>
-            </li>
-          ))}
-        </ol>
+      <section className="mt-14">
+        <h2 className="text-2xl font-bold">Bir durak seçin, yola çıkalım</h2>
+        <p className="mb-6 mt-2 text-muted-foreground">
+          Bisiklet limanda bekliyor. Gitmek istediğiniz durağa dokunun, taksimetre yol boyunca işlesin.
+        </p>
+        <Yolculuk />
       </section>
 
       <section className="mt-14 grid gap-8 md:grid-cols-2">

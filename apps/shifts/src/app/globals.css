@@ -54,20 +54,25 @@
   }
 
   /*
-   * Görsel her genişlikte hat çizgisi --hat yüksekliğinde duracak kadar yukarı kayar;
-   * ana bilgi hep hattın altında, denizin üstünde başlar.
+   * --hat: sarı hat çizgisinin sayfa başından yüksekliği. Simgelerin en yükseği çizgiden
+   * görsel genişliğinin 29,5’i (dikey) / 13,9’u (geniş) yüzdesi kadar yukarı çıkar; buna menünün
+   * alt kenarı eklenir ki hiçbir genişlikte simge menünün arkasında kalmasın.
    */
+  :root {
+    --hat-uzun: calc(116px + 29.5vw);
+    --hat-kisa: calc(72px + 29.5vw);
+  }
+
   .night-backdrop {
-    --hat: 232px;
+    --hat: var(--hat-uzun);
     @apply pointer-events-none absolute inset-x-0 top-0 -z-10 overflow-hidden;
-    height: 512px;
+    height: calc(var(--hat) + 280px);
     mask-image: linear-gradient(#000 64%, transparent);
     -webkit-mask-image: linear-gradient(#000 64%, transparent);
   }
 
   .night-backdrop-compact {
-    --hat: 176px;
-    height: 424px;
+    --hat: var(--hat-kisa);
   }
 
   .night-backdrop img {
@@ -77,38 +82,66 @@
     -webkit-mask-image: linear-gradient(#000 64%, transparent);
   }
 
-  .hero,
-  .hero-tall {
-    padding-top: 136px;
+  .hero {
+    padding-top: calc(var(--hat-kisa) - 40px);
   }
-
+  .hero-tall {
+    padding-top: calc(var(--hat-uzun) - 96px);
+  }
   /* Üst çubuğu olmayan giriş ekranları. */
   .hero-alone {
-    padding-top: 248px;
+    padding-top: calc(var(--hat-kisa) + 56px);
   }
 
   @media (min-width: 768px) {
-    .night-backdrop {
-      --hat: 296px;
-      height: 640px;
+    :root {
+      --hat-uzun: calc(88px + 13.9vw);
+      --hat-kisa: var(--hat-uzun);
     }
-    .night-backdrop-compact {
-      --hat: 248px;
-      height: 544px;
+    .night-backdrop {
+      height: calc(var(--hat) + 344px);
     }
     .night-backdrop img {
       top: min(0px, calc(var(--hat) - 26.7vw));
     }
-    /* Tablette görsel dar kalır; başlık hattı izler. */
     .hero {
-      padding-top: calc(min(248px, 26.7vw) - 24px);
+      padding-top: calc(var(--hat-kisa) - 24px);
     }
     .hero-tall {
-      padding-top: calc(min(296px, 26.7vw) - 32px);
+      padding-top: calc(var(--hat-uzun) - 32px);
     }
     .hero-alone {
-      padding-top: calc(min(296px, 26.7vw) + 40px);
+      padding-top: calc(var(--hat-kisa) + 40px);
     }
+  }
+
+  /* Logodaki sarı-siyah taksi damalısı. */
+  .damali {
+    background: repeating-conic-gradient(#ffc42e 0 25%, #141b2b 0 50%) 0 0 / 16px 16px;
+  }
+
+  .led {
+    @apply text-brand;
+    text-shadow: 0 0 16px rgba(255, 178, 62, 0.4);
+  }
+
+  .kaydirici {
+    @apply h-12 cursor-pointer appearance-none bg-transparent;
+  }
+  .kaydirici::-webkit-slider-runnable-track {
+    @apply h-2 rounded-full;
+    background: linear-gradient(90deg, #ffc24a var(--dolu), #2a3852 var(--dolu));
+  }
+  .kaydirici::-moz-range-track {
+    @apply h-2 rounded-full;
+    background: linear-gradient(90deg, #ffc24a var(--dolu), #2a3852 var(--dolu));
+  }
+  .kaydirici::-webkit-slider-thumb {
+    @apply h-8 w-8 appearance-none rounded-full border-4 border-ink bg-brand shadow-glow;
+    margin-top: -12px;
+  }
+  .kaydirici::-moz-range-thumb {
+    @apply h-8 w-8 rounded-full border-4 border-ink bg-brand shadow-glow;
   }
 
   .card {
